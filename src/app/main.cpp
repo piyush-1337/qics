@@ -15,6 +15,7 @@ int main(int argc, char** argv) {
     app.add_option("--region", options.region, "Editable slots: all, early or late");
     app.add_option("--period", options.period, "Batches between periodic rebuilds")->check(CLI::PositiveNumber);
     app.add_option("--seed", options.seed, "Trace generator seed");
+    app.add_flag("--profile", options.profile, "Report phase times from an extra replay");
     try {
         app.parse(argc, argv);
     } catch (const CLI::ParseError& error) {

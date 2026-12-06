@@ -1,6 +1,7 @@
 module;
 #include "stim_tableau.hpp"
 module qics;
+import :experiment.timing;
 import std;
 
 namespace qics {
@@ -23,6 +24,7 @@ qics_detail::tableau compile_native(const circuit& input) {
 }
 
 signed_tableau images(const qics_detail::tableau& compiled) {
+    phase_timer timer(&phase_times::output);
     signed_tableau result;
     result.reserve(compiled.num_qubits);
     for (std::size_t index = 0; index < compiled.num_qubits; ++index) {

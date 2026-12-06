@@ -53,6 +53,12 @@ strategies replay one generated trace. Times are medians of five end-to-end
 runs: initial setup, updates and full signed output generation are included;
 file I/O, trace generation and Stim cross-checks are excluded.
 
+Add `--profile` to replay each strategy once more with phase timers. Setup
+is initial cache construction; evaluation is variant processing excluding
+output; output is conversion to owned signed generator strings; maintenance
+covers accepting variants, including periodic rebuilds. The phase times
+come from a separate run and need not sum to the five-run median.
+
 **Initial CPU comparison.** Release build, i5-12450HX, 32 batches,
 two edits, all slots, rebuild period 8, seed 2501. Times are milliseconds:
 
@@ -69,3 +75,12 @@ These small circuits illustrate the tradeoff, not a general switching
 threshold. At one variant per batch the first circuit favored the frozen
 reference, while the second showed little separation between frozen and
 maintained. Maintaining the cache was fastest on both at 4 and 16 variants.
+
+A follow-up sweep used records `rlf_list_1` through `rlf_list_4`, seeds
+17, 42 and 2501, and the same settings except for batch size. At one
+variant per batch, frozen was fastest on 9 of 12 traces and maintained on
+3. At 16 variants, maintained was fastest on all 12. On `rlf_list_4`,
+seed 42, 16 variants, the maintained profile spent 3.691 ms producing
+output versus 0.984 ms evaluating edits, 0.096 ms maintaining the cache
+and 0.022 ms setting it up. These figures apply to the current full-string
+output contract, not a packed-tableau consumer.

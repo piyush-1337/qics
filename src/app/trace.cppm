@@ -9,6 +9,7 @@ struct benchmark_options {
     unsigned period = 8;
     std::uint32_t seed = 2501;
     std::string region = "all";
+    bool profile = false;
 };
 
 using variant = std::vector<std::size_t>;
