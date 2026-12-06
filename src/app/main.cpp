@@ -6,8 +6,15 @@ int main(int argc, char** argv) {
     CLI::App app{qics::project_name()};
     std::string path;
     std::optional<std::string> record;
+    qics::benchmark_options options;
     app.add_option("file", path, "OpenQASM file or CliffordOpt CSV")->required();
     app.add_option("record", record, "Circuit name in the CSV");
+    app.add_option("--batches", options.batches, "Number of batches")->check(CLI::PositiveNumber);
+    app.add_option("--variants", options.variants, "Variants per batch")->check(CLI::PositiveNumber);
+    app.add_option("--edits", options.edits, "Distinct gate toggles per variant")->check(CLI::PositiveNumber);
+    app.add_option("--region", options.region, "Editable slots: all, early or late");
+    app.add_option("--period", options.period, "Batches between periodic rebuilds")->check(CLI::PositiveNumber);
+    app.add_option("--seed", options.seed, "Trace generator seed");
     try {
         app.parse(argc, argv);
     } catch (const CLI::ParseError& error) {
@@ -18,7 +25,7 @@ int main(int argc, char** argv) {
         std::println(std::cerr, "{}: {}", path, input.error());
         return 1;
     }
-    if (auto result = qics::compare(*input); !result) {
+    if (auto result = qics::compare(*input, options); !result) {
         std::println(std::cerr, "{}", result.error());
         return 1;
     }

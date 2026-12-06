@@ -38,13 +38,18 @@ target_link_libraries(qics_core PRIVATE libstim)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
   src/simulation/edit_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
-  src/app/comparison.cppm)
+  src/app/trace.cppm src/app/comparison.cppm)
 
 add_executable(qics src/app/main.cpp)
 target_link_libraries(qics PRIVATE qics_core CLI11::Module)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME compare-multiple-edits COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
+    --batches 5 --variants 3 --edits 2 --period 2 --seed 17)
+  add_executable(test_trace tests/trace.cpp)
+  target_link_libraries(test_trace PRIVATE qics_core)
+  add_test(NAME edit-trace COMMAND test_trace)
   add_executable(test_input tests/input.cpp)
   target_link_libraries(test_input PRIVATE qics_core)
   add_test(NAME circuit-input COMMAND test_input ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv)

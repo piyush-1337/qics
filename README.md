@@ -38,3 +38,34 @@ Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0
 and record name, or pass a single OpenQASM file in the same H/S/CX/CZ subset.
 The executable reads the input directly. It checks cached variants against
 Stim before timing direct, frozen-reference, periodic and maintained-cache runs.
+
+For performance measurements configure with `-DCMAKE_BUILD_TYPE=Release`.
+For example:
+
+```sh
+./build/qics RL_SAT_circuits.csv rlf_list_1 --batches 16 --variants 8 --edits 2 --region late --period 4 --seed 17
+```
+
+Each variant toggles distinct slots from the current reference. Each batch
+retains its first variant. The early and late regions use the first and last
+half of the slots (including the middle slot for odd lengths). All four
+strategies replay one generated trace. Times are medians of five end-to-end
+runs: initial setup, updates and full signed output generation are included;
+file I/O, trace generation and Stim cross-checks are excluded.
+
+**Initial CPU comparison.** Release build, i5-12450HX, 32 batches,
+two edits, all slots, rebuild period 8, seed 2501. Times are milliseconds:
+
+| CliffordOpt record | Variants/batch | Direct | Frozen | Periodic | Maintained |
+|---|---:|---:|---:|---:|---:|
+| rlf_list_1 | 1 | 0.217 | 0.137 | 0.194 | 0.190 |
+| rlf_list_1 | 4 | 1.540 | 0.431 | 0.405 | 0.334 |
+| rlf_list_1 | 16 | 3.161 | 1.629 | 1.492 | 1.147 |
+| rlf_list_3 | 1 | 0.357 | 0.189 | 0.218 | 0.186 |
+| rlf_list_3 | 4 | 1.236 | 0.693 | 0.670 | 0.543 |
+| rlf_list_3 | 16 | 5.308 | 2.654 | 2.522 | 1.994 |
+
+These small circuits illustrate the tradeoff, not a general switching
+threshold. At one variant per batch the first circuit favored the frozen
+reference, while the second showed little separation between frozen and
+maintained. Maintaining the cache was fastest on both at 4 and 16 variants.
