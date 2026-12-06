@@ -9,7 +9,9 @@ bool check(const qics::edit_cache& cache, qics::circuit expected, std::vector<st
 }
 
 bool check_walk(qics::circuit input, std::mt19937& random) {
-    qics::edit_cache cache(input);
+    auto created = qics::edit_cache::create(input);
+    if (!created) return false;
+    auto& cache = **created;
     const auto count = input.gates.size();
     for (int round = 0; round < 12; ++round) {
         if (!check(cache, input, {})) return false;
@@ -19,13 +21,10 @@ bool check_walk(qics::circuit input, std::mt19937& random) {
         }
         if (!count) break;
         const auto keep = random() % count;
-        cache.retain(keep);
+        if (!cache.retain(keep)) return false;
         input.gates[keep].enabled = !input.gates[keep].enabled;
     }
-    try {
-        cache.retain(count);
-        return false;
-    } catch (const std::out_of_range&) {}
+    if (cache.retain(count)) return false;
     return check(cache, input, {});
 }
 

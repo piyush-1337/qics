@@ -1,0 +1,6 @@
+name,compiled
+example,"OPENQASM 2.0;
+include ""qelib1.inc"";
+qreg data[2];
+h data[1]; cx data[1],data[0];
+"

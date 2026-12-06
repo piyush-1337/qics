@@ -6,8 +6,8 @@ compiles H, S, CX and CZ circuits to signed generator images using Stim.
 
 ## Gate edits
 
-Each gate occurrence has a stable, zero-based slot. Construct an
-`edit_cache` from a circuit; `evaluate(slots)` returns all signed X and Z
+Each gate occurrence has a stable, zero-based slot. Use
+`edit_cache::create(circuit)`; `evaluate(slots)` returns all signed X and Z
 images for that variant without changing the reference. Slots can arrive in
 any order and toggling a slot twice cancels. `retain(slot)` makes one
 toggle permanent so subsequent evaluations start from the new reference.
@@ -38,10 +38,3 @@ Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0
 and record name, or pass a single OpenQASM file in the same H/S/CX/CZ subset.
 The executable reads the input directly. It checks cached variants against
 Stim before timing direct, frozen-reference, periodic and maintained-cache runs.
-CMake fetches the checksum-pinned Stim 1.15.0 source on first configuration
-and links its C++ library. For offline builds, pass
-`-DFETCHCONTENT_SOURCE_DIR_STIM=/absolute/path/to/Stim-1.15.0` to CMake.
-The flake pins GCC 16, CMake and the editor tools to the reference project's
-nixpkgs revision. Keep CMake's experimental standard-module token in sync
-when upgrading CMake. For editor integration, point your language server at
-`build/compile_commands.json`.

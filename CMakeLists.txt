@@ -4,6 +4,13 @@ set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
 project(qics DESCRIPTION "Quantum Incremental Circuit Simulation" LANGUAGES CXX)
 
 include(FetchContent)
+FetchContent_Declare(csv_parser
+  URL https://codeload.github.com/vincentlaucsb/csv-parser/tar.gz/105b44d819a37d9329df16ca4417c3b3f6c2ad98
+  SOURCE_SUBDIR headers_only)
+FetchContent_Declare(qasmtools
+  URL https://codeload.github.com/softwareQinc/qasmtools/tar.gz/b48beafb358e948eea39e5885040a0d51c30494b
+  SOURCE_SUBDIR headers_only)
+FetchContent_MakeAvailable(csv_parser qasmtools)
 FetchContent_Declare(stim
   URL https://codeload.github.com/quantumlib/Stim/tar.gz/refs/tags/v1.15.0
   URL_HASH SHA256=3d606e8ae61bc8a3b40af2aa5ee88a2d4793c38d0d89472195fff069792e5233
@@ -17,7 +24,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_MODULE_STD ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+set(CLI11_MODULES ON)
+FetchContent_Declare(cli11
+  URL https://codeload.github.com/CLIUtils/CLI11/tar.gz/cbd58a3696887b34c70949aef21a71735a0c2ad5
+  EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(cli11)
+
 add_library(qics_core STATIC src/simulation/tableau.cpp src/simulation/edit_cache.cpp)
+target_sources(qics_core PRIVATE src/input/qasm.cpp src/input/cliffordopt.cpp)
+target_include_directories(qics_core SYSTEM PRIVATE
+  ${csv_parser_SOURCE_DIR}/single_include ${qasmtools_SOURCE_DIR}/include)
 target_link_libraries(qics_core PRIVATE libstim)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
@@ -25,10 +41,13 @@ target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/app/comparison.cppm)
 
 add_executable(qics src/app/main.cpp)
-target_link_libraries(qics PRIVATE qics_core)
+target_link_libraries(qics PRIVATE qics_core CLI11::Module)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(test_input tests/input.cpp)
+  target_link_libraries(test_input PRIVATE qics_core)
+  add_test(NAME circuit-input COMMAND test_input ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv)
   add_executable(test_tableau tests/tableau.cpp)
   target_link_libraries(test_tableau PRIVATE qics_core)
   add_test(NAME signed-generator-images COMMAND test_tableau)

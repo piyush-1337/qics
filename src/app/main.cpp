@@ -1,17 +1,25 @@
+import cli11;
 import std;
 import qics;
 
 int main(int argc, char** argv) {
-    if (argc != 2 && argc != 3) {
-        std::println(std::cerr, "{}\nusage: qics circuit.qasm | qics circuits.csv circuit-name", qics::project_name());
-        return 2;
-    }
+    CLI::App app{qics::project_name()};
+    std::string path;
+    std::optional<std::string> record;
+    app.add_option("file", path, "OpenQASM file or CliffordOpt CSV")->required();
+    app.add_option("record", record, "Circuit name in the CSV");
     try {
-        std::ifstream file(argv[1]);
-        if (!file) throw std::runtime_error("cannot open circuit");
-        qics::compare(argc == 3 ? qics::read_cliffordopt(file, argv[2]) : qics::read_qasm(file));
-    } catch (const std::exception& error) {
-        std::println(std::cerr, "{}: {}", argv[1], error.what());
+        app.parse(argc, argv);
+    } catch (const CLI::ParseError& error) {
+        return app.exit(error);
+    }
+    auto input = qics::read_circuit(path, record);
+    if (!input) {
+        std::println(std::cerr, "{}: {}", path, input.error());
+        return 1;
+    }
+    if (auto result = qics::compare(*input); !result) {
+        std::println(std::cerr, "{}", result.error());
         return 1;
     }
 }

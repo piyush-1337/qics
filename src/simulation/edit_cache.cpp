@@ -80,13 +80,19 @@ struct edit_cache::storage {
 edit_cache::edit_cache(const circuit& reference) : data(std::make_unique<storage>(reference)) {}
 edit_cache::~edit_cache() = default;
 
-signed_tableau edit_cache::evaluate(std::span<const std::size_t> toggles) const {
+std::expected<std::unique_ptr<edit_cache>, std::string> edit_cache::create(const circuit& reference) {
+    if (auto valid = reference.validate(); !valid) return std::unexpected(valid.error());
+    return std::unique_ptr<edit_cache>(new edit_cache(reference));
+}
+
+std::expected<signed_tableau, std::string> edit_cache::evaluate(std::span<const std::size_t> toggles) const {
     std::vector<std::size_t> slots(toggles.begin(), toggles.end());
     std::ranges::sort(slots);
     auto result = data->current;
     for (std::size_t begin = 0; begin < slots.size();) {
         const auto slot = slots[begin];
-        const auto& turns = data->toggles.at(slot);
+        if (slot >= data->toggles.size()) return std::unexpected("gate slot out of range");
+        const auto& turns = data->toggles[slot];
         auto end = begin + 1;
         while (end < slots.size() && slots[end] == slot) ++end;
         if ((end - begin) % 2) apply_to(result, turns);
@@ -95,12 +101,14 @@ signed_tableau edit_cache::evaluate(std::span<const std::size_t> toggles) const 
     return detail::images(result);
 }
 
-void edit_cache::retain(std::size_t slot) {
-    auto& accepted = data->toggles.at(slot);
+std::expected<void, std::string> edit_cache::retain(std::size_t slot) {
+    if (slot >= data->toggles.size()) return std::unexpected("gate slot out of range");
+    auto& accepted = data->toggles[slot];
     apply_to(data->current, accepted);
     for (std::size_t index = 0; index < slot; ++index) {
         for (auto& axis : data->toggles[index]) rotate(axis, accepted);
     }
     invert(accepted);
+    return {};
 }
 }

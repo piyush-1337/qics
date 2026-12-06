@@ -15,14 +15,15 @@ struct circuit {
     std::uint32_t qubits;
     std::vector<operation> gates;
 
-    void validate() const {
+    std::expected<void, std::string> validate() const {
         for (const auto& op : gates) {
             const bool paired = op.kind == gate::cx || op.kind == gate::cz;
             if (op.first >= qubits || paired != op.second.has_value() ||
                 (op.second && (*op.second >= qubits || *op.second == op.first))) {
-                throw std::invalid_argument("invalid gate targets");
+                return std::unexpected("invalid gate targets");
             }
         }
+        return {};
     }
 };
 }

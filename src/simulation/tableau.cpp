@@ -6,7 +6,6 @@ import std;
 namespace qics {
 namespace detail {
 qics_detail::tableau compile_native(const circuit& input) {
-    input.validate();
     stim::Circuit program;
     if (input.qubits) {
         program.safe_append_u("I", {input.qubits - 1});
@@ -33,7 +32,8 @@ signed_tableau images(const qics_detail::tableau& compiled) {
 }
 }
 
-signed_tableau compile(const circuit& input) {
+std::expected<signed_tableau, std::string> compile(const circuit& input) {
+    if (auto valid = input.validate(); !valid) return std::unexpected(valid.error());
     return detail::images(detail::compile_native(input));
 }
 }

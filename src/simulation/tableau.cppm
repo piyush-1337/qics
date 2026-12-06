@@ -10,5 +10,5 @@ struct generator_images {
 };
 
 using signed_tableau = std::vector<generator_images>;
-signed_tableau compile(const circuit& input);
+std::expected<signed_tableau, std::string> compile(const circuit& input);
 }
