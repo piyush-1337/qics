@@ -4,6 +4,23 @@ CPU-first experiments in reusing compiled Clifford circuit transformations.
 See [the project specification](docs/proj_spec.md). The `qics` module
 compiles H, S, CX and CZ circuits to signed generator images using Stim.
 
+## Gate edits
+
+Each gate occurrence has a stable, zero-based slot. Construct an
+`edit_cache` from a circuit; `evaluate(slots)` returns all signed X and Z
+images for that variant without changing the reference. Slots can arrive in
+any order and toggling a slot twice cancels. `retain(slot)` makes one
+toggle permanent so subsequent evaluations start from the new reference.
+
+For a gate followed by suffix B, the output-side deletion is B G⁻¹ B⁻¹.
+The cache builds these corrections in a backward sweep. A positive axis P
+denotes exp(−iπP/4); negating the axis reverses the turn. S uses Z; H uses
+Z, X, Z. CX and CZ use the control Z, the target X or Z, and the negated
+product of those commuting axes. Each axis is transported through B, so a
+slot stores at most three signed packed Pauli strings, not a whole tableau.
+After retaining a toggle, only earlier slots need their axes conjugated;
+the retained correction is inverted and later slots stay untouched.
+
 ## Development (x86_64 Linux)
 
 From the repository root, with Nix flakes enabled:
