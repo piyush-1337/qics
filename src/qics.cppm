@@ -2,6 +2,9 @@ export module qics;
 export import :circuit;
 export import :stim.tableau;
 export import :edit.cache;
+export import :input.qasm;
+export import :input.cliffordopt;
+export import :experiment.comparison;
 
 export namespace qics {
 constexpr auto project_name() noexcept {

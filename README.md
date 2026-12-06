@@ -30,10 +30,14 @@ nix develop
 cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
-./build/qics
+./build/qics RL_SAT_circuits.csv rlf_list_1
 ```
 
 Alternatively, use `direnv allow` to enter the shell automatically.
+Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0d38eb1a8bb40d8e91308a75c5a5a9d40c/examples/QCFiles)
+and record name, or pass a single OpenQASM file in the same H/S/CX/CZ subset.
+The executable reads the input directly. It checks cached variants against
+Stim before timing direct, frozen-reference, periodic and maintained-cache runs.
 CMake fetches the checksum-pinned Stim 1.15.0 source on first configuration
 and links its C++ library. For offline builds, pass
 `-DFETCHCONTENT_SOURCE_DIR_STIM=/absolute/path/to/Stim-1.15.0` to CMake.

@@ -17,12 +17,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_MODULE_STD ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-add_library(qics_core STATIC src/tableau.cpp src/edit_cache.cpp)
+add_library(qics_core STATIC src/simulation/tableau.cpp src/simulation/edit_cache.cpp)
 target_link_libraries(qics_core PRIVATE libstim)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
-  src/qics.cppm src/circuit.cppm src/tableau.cppm src/edit_cache.cppm)
+  src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
+  src/simulation/edit_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
+  src/app/comparison.cppm)
 
-add_executable(qics src/main.cpp)
+add_executable(qics src/app/main.cpp)
 target_link_libraries(qics PRIVATE qics_core)
 
 include(CTest)
