@@ -23,6 +23,18 @@ int main() {
     std::vector<std::size_t> all(input.gates.size());
     std::iota(all.begin(), all.end(), 0);
     if (!retain(all) || cache->prepare(64) != rebuild || cache->evaluate() != qics::compile(input)) return 1;
+    if (!retain({63})) return 1;
+    bool caught_up = false;
+    for (unsigned batch = 0; batch < 64; ++batch) {
+        auto action = cache->prepare(1);
+        if (!action || cache->evaluate() != qics::compile(input)) return 1;
+        if (*action == maintain) {
+            caught_up = true;
+            break;
+        }
+        if (*action != replay) return 1;
+    }
+    if (!caught_up || cache->prepare(1) != unchanged) return 1;
     std::array<std::size_t, 2> invalid{0, input.gates.size()};
     if (cache->retain(invalid) || cache->evaluate(invalid) || cache->evaluate() != qics::compile(input)) return 1;
 }

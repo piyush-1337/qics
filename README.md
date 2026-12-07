@@ -30,8 +30,11 @@ exact even if preparation is skipped.
 
 The initial CPU policy estimates work in Pauli-axis comparisons. Applying
 a pending slot costs its number of turns times the 2n generator rows;
-maintaining it also visits the axes of earlier slots. Replay assumes two
-batches of the announced size to account for reuse. Rebuilding uses the
+maintaining it also visits the axes of earlier slots. Replay counts two
+batches of the announced size plus earlier announced variants during which
+that same slot remained pending. This keeps a persistent edit from being
+replayed indefinitely in a stream of small batches. Toggling it back drops
+its accumulated cost. Rebuilding uses the
 heuristic score 128 × gate count + 2n². These are work estimates, not
 measured times. No future edit locations or benchmark timings are used.
 See the [held-out CPU experiment](benchmarks/README.md) for reproduction

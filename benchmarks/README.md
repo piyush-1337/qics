@@ -62,3 +62,25 @@ Repeating the identical pinned sweep, adaptive time fell by a geometric
 mean factor of 2.05, and direct time by 1.35. The adaptive output phase alone
 fell by a factor of 3.60. Decision counts were identical. These are sequential
 before/after experiments, not paired hardware-counter measurements.
+
+## Persistent edits and confirmation
+
+The revised policy includes announced variants from earlier batches for
+which a still-pending slot was replayed. Slots toggled back to their
+reference state lose their credit. This is a rent-versus-update heuristic,
+not a fit to the outcome of individual traces.
+
+To check the revision, run the same script with a third argument
+`confirmation`. This selects four previously unused SAT synthesis records
+and seeds 337, 2027 and 4099. Both versions used the faster signed formatter.
+Across these 96 new traces:
+
+- Adaptive was 3.14× faster than direct (geometric mean), and its time was
+  1.007× the best fixed time. It was within 5% of best or faster on 89/96;
+  its worst time ratio was 1.124.
+- At one variant per batch, adaptive time improved by a factor of 1.27 over
+  the previous policy on the same 12 traces. Alternating workloads were
+  essentially unchanged (time ratio 1.000).
+- The revised policy maintained on 2,473 batches, replayed on 499 and
+  needed no changes on 100. No rebuilds were selected on this split.
+  Dense edits and larger circuits remain separate workloads.
