@@ -4,18 +4,17 @@ set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "f35a9ac6-8463-4d38-8eec-5d6008153e7d")
 project(qics DESCRIPTION "Quantum Incremental Circuit Simulation" LANGUAGES CXX)
 
 include(FetchContent)
-FetchContent_Declare(csv_parser
-  URL https://codeload.github.com/vincentlaucsb/csv-parser/tar.gz/105b44d819a37d9329df16ca4417c3b3f6c2ad98
-  SOURCE_SUBDIR headers_only)
-FetchContent_Declare(qasmtools
-  URL https://codeload.github.com/softwareQinc/qasmtools/tar.gz/b48beafb358e948eea39e5885040a0d51c30494b
-  SOURCE_SUBDIR headers_only)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS dependencies.json)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/dependencies.json" dependency_manifest)
+function(qics_dependency name)
+  string(JSON url GET "${dependency_manifest}" ${name} url)
+  string(JSON sha256 GET "${dependency_manifest}" ${name} sha256)
+  FetchContent_Declare(${name} URL "${url}" URL_HASH SHA256=${sha256} ${ARGN})
+endfunction()
+qics_dependency(csv_parser SOURCE_SUBDIR headers_only)
+qics_dependency(qasmtools SOURCE_SUBDIR headers_only)
 FetchContent_MakeAvailable(csv_parser qasmtools)
-FetchContent_Declare(stim
-  URL https://codeload.github.com/quantumlib/Stim/tar.gz/refs/tags/v1.15.0
-  URL_HASH SHA256=3d606e8ae61bc8a3b40af2aa5ee88a2d4793c38d0d89472195fff069792e5233
-  EXCLUDE_FROM_ALL
-)
+qics_dependency(stim EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(stim)
 target_compile_options(libstim PRIVATE -include cstdint)
 
@@ -25,9 +24,7 @@ set(CMAKE_CXX_MODULE_STD ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CLI11_MODULES ON)
-FetchContent_Declare(cli11
-  URL https://codeload.github.com/CLIUtils/CLI11/tar.gz/cbd58a3696887b34c70949aef21a71735a0c2ad5
-  EXCLUDE_FROM_ALL)
+qics_dependency(cli11 EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(cli11)
 
 add_library(qics_core STATIC src/simulation/tableau.cpp src/simulation/edit_cache.cpp)
@@ -42,6 +39,7 @@ target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
 
 add_executable(qics src/app/main.cpp)
 target_link_libraries(qics PRIVATE qics_core CLI11::Module)
+install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)

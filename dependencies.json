@@ -1,0 +1,18 @@
+{
+  "cli11": {
+    "url": "https://codeload.github.com/CLIUtils/CLI11/tar.gz/cbd58a3696887b34c70949aef21a71735a0c2ad5",
+    "sha256": "729e78cdd45a84aacd665c07566749487e2a9b86116cf059b8d513444d4ea1be"
+  },
+  "csv_parser": {
+    "url": "https://codeload.github.com/vincentlaucsb/csv-parser/tar.gz/105b44d819a37d9329df16ca4417c3b3f6c2ad98",
+    "sha256": "4fe90cacd9aeacc1c3ebdf410d78c6bd7df98c25326691faad235be75b4ce517"
+  },
+  "qasmtools": {
+    "url": "https://codeload.github.com/softwareQinc/qasmtools/tar.gz/b48beafb358e948eea39e5885040a0d51c30494b",
+    "sha256": "aced82eacdbaeaaeab18315121e2e6379be6ba9a8a99f810e62ff984975af8b8"
+  },
+  "stim": {
+    "url": "https://codeload.github.com/quantumlib/Stim/tar.gz/refs/tags/v1.15.0",
+    "sha256": "3d606e8ae61bc8a3b40af2aa5ee88a2d4793c38d0d89472195fff069792e5233"
+  }
+}

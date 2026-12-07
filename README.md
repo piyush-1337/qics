@@ -49,6 +49,15 @@ commands, measured speedups and cases where this heuristic loses.
 From the repository root, with Nix flakes enabled:
 
 ```sh
+nix build
+./result/bin/qics --help
+```
+
+The package builds and tests the release executable with network access
+disabled during CMake configuration. Both Nix and standalone CMake use
+the archive hashes in `dependencies.json`. For interactive development:
+
+```sh
 nix develop
 cmake -S . -B build -G Ninja
 cmake --build build
