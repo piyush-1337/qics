@@ -66,6 +66,11 @@ half of the slots (including the middle slot for odd lengths). All five
 strategies replay one generated trace. Times are medians of five end-to-end
 runs: initial setup, updates and full signed output generation are included;
 file I/O, trace generation and Stim cross-checks are excluded.
+Use `--alternate-variants N` for a different batch size every second batch.
+One warm-up/verification pass precedes the timed runs. Strategy order rotates
+over five trials so every strategy occupies each timing position once.
+`--csv` writes one row per strategy; add `--profile` for phase times and
+adaptive decision counts.
 
 Add `--profile` to replay each strategy once more with phase timers. Setup
 is initial cache construction; evaluation is variant processing excluding

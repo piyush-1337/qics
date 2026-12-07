@@ -1,0 +1,43 @@
+module;
+#include <csv.hpp>
+module qics;
+import :experiment.results;
+import std;
+
+namespace qics::detail {
+void print_results(const std::array<result_row, 5>& rows, std::size_t qubits, std::size_t gates,
+                   const benchmark_options& options, bool csv_output, std::string_view record) {
+    const auto alternate = options.alternate_variants.value_or(options.variants);
+    if (csv_output) {
+        auto writer = csv::make_csv_writer(std::cout);
+        writer << std::array{"record", "qubits", "gates", "batches", "variants", "alternate_variants", "edits",
+                             "region", "period", "seed", "strategy", "median_ms", "speedup", "setup_ms",
+                             "evaluate_ms", "output_ms", "maintenance_ms", "unchanged", "replay", "maintain", "rebuild"};
+        for (const auto& row : rows) {
+            std::vector<std::string> fields{std::string(record), std::to_string(qubits), std::to_string(gates),
+                std::to_string(options.batches), std::to_string(options.variants), std::to_string(alternate),
+                std::to_string(options.edits), options.region, std::to_string(options.period), std::to_string(options.seed),
+                std::string(row.strategy), std::format("{:.6f}", row.elapsed[2]), std::format("{:.6f}", rows[0].elapsed[2] / row.elapsed[2])};
+            for (auto time : {row.setup, row.evaluate, row.output, row.maintenance})
+                fields.push_back(options.profile ? std::format("{:.6f}", time) : "");
+            for (auto count : row.actions)
+                fields.push_back(options.profile && row.strategy == "adaptive" ? std::to_string(count) : "");
+            writer << fields;
+        }
+        return;
+    }
+    std::println("qubits={} gates={} batches={} variants={} alternate={} edits={} region={} period={} seed={}",
+                 qubits, gates, options.batches, options.variants, alternate, options.edits,
+                 options.region, options.period, options.seed);
+    for (const auto& row : rows) {
+        std::println("{}: {:.3f} ms median, {:.2f}x vs direct", row.strategy, row.elapsed[2], rows[0].elapsed[2] / row.elapsed[2]);
+        if (!options.profile) continue;
+        std::println("  profile (ms): setup={:.3f} evaluate={:.3f} output={:.3f} maintenance={:.3f}",
+                     row.setup, row.evaluate, row.output, row.maintenance);
+        if (row.strategy == "adaptive") {
+            const auto& [unchanged, replay, maintain, rebuild] = row.actions;
+            std::println("  decisions: unchanged={} replay={} maintain={} rebuild={}", unchanged, replay, maintain, rebuild);
+        }
+    }
+}
+}

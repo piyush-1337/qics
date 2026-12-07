@@ -5,6 +5,7 @@ import :edit.adaptive;
 import :stim.tableau;
 import :experiment.trace;
 import :experiment.timing;
+import :experiment.results;
 import std;
 
 namespace qics {
@@ -90,42 +91,38 @@ std::expected<void, std::string> run(strategy mode, circuit input, const std::ve
 }
 }
 
-export std::expected<void, std::string> compare(const circuit& input, const benchmark_options& options = {}) {
+export std::expected<void, std::string> compare(const circuit& input, const benchmark_options& options = {},
+                                                bool csv_output = false, std::string_view record = {}) {
     auto trace = make_trace(input.gates.size(), options);
     if (!trace) return std::unexpected(trace.error());
-    std::println("qubits={} gates={} batches={} variants={} edits={} region={} period={} seed={}",
-                 input.qubits, input.gates.size(), options.batches, options.variants, options.edits,
-                 options.region, options.period, options.seed);
-    double direct_ms = 0;
-    for (const auto& [name, mode] : {std::pair{"direct", strategy::direct}, {"frozen", strategy::frozen},
-                                     {"periodic", strategy::periodic}, {"maintained", strategy::maintained},
-                                     {"adaptive", strategy::adaptive}}) {
-        if (mode != strategy::direct) {
-            if (auto result = run(mode, input, *trace, options.period, true); !result) return result;
-        }
-        std::array<double, 5> times;
-        for (auto& time : times) {
-            auto start = std::chrono::steady_clock::now();
-            if (auto result = run(mode, input, *trace, options.period, false); !result) return result;
-            time = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-        }
-        std::ranges::sort(times);
-        if (mode == strategy::direct) direct_ms = times[2];
-        std::println("{}: {:.3f} ms median, {:.2f}x vs direct", name, times[2], direct_ms / times[2]);
-        if (options.profile) {
-            detail::phase_times times_by_phase;
-            detail::profile_scope profile(times_by_phase);
-            if (auto result = run(mode, input, *trace, options.period, false); !result) return result;
-            auto ms = [](auto duration) { return std::chrono::duration<double, std::milli>(duration).count(); };
-            std::println("  profile (ms): setup={:.3f} evaluate={:.3f} output={:.3f} maintenance={:.3f}",
-                         ms(times_by_phase.setup), ms(times_by_phase.variants - times_by_phase.output),
-                         ms(times_by_phase.output), ms(times_by_phase.maintenance));
-            if (mode == strategy::adaptive) {
-                const auto& [unchanged, replay, maintain, rebuild] = times_by_phase.actions;
-                std::println("  decisions: unchanged={} replay={} maintain={} rebuild={}", unchanged, replay, maintain, rebuild);
-            }
+    constexpr std::array modes{strategy::direct, strategy::frozen, strategy::periodic, strategy::maintained, strategy::adaptive};
+    std::array<detail::result_row, modes.size()> rows{{{"direct"}, {"frozen"}, {"periodic"}, {"maintained"}, {"adaptive"}}};
+    for (auto mode : modes) {
+        if (auto result = run(mode, input, *trace, options.period, mode != strategy::direct); !result) return result;
+    }
+    for (std::size_t trial = 0; trial < rows.front().elapsed.size(); ++trial) {
+        for (std::size_t offset = 0; offset < modes.size(); ++offset) {
+            const auto index = (trial + offset) % modes.size();
+            const auto start = detail::clock::now();
+            if (auto result = run(modes[index], input, *trace, options.period, false); !result) return result;
+            rows[index].elapsed[trial] = std::chrono::duration<double, std::milli>(detail::clock::now() - start).count();
         }
     }
+    for (std::size_t index = 0; index < modes.size(); ++index) {
+        auto& row = rows[index];
+        std::ranges::sort(row.elapsed);
+        if (!options.profile) continue;
+        detail::phase_times times;
+        detail::profile_scope profile(times);
+        if (auto result = run(modes[index], input, *trace, options.period, false); !result) return result;
+        auto ms = [](auto duration) { return std::chrono::duration<double, std::milli>(duration).count(); };
+        row.setup = ms(times.setup);
+        row.evaluate = ms(times.variants - times.output);
+        row.output = ms(times.output);
+        row.maintenance = ms(times.maintenance);
+        row.actions = times.actions;
+    }
+    detail::print_results(rows, input.qubits, input.gates.size(), options, csv_output, record);
     return {};
 }
 }

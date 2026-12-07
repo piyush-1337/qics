@@ -10,13 +10,14 @@ struct benchmark_options {
     std::uint32_t seed = 2501;
     std::string region = "all";
     bool profile = false;
+    std::optional<unsigned> alternate_variants;
 };
 
 using variant = std::vector<std::size_t>;
 using batch = std::vector<variant>;
 
 std::expected<std::vector<batch>, std::string> make_trace(std::size_t gates, const benchmark_options& options) {
-    if (!options.batches || !options.variants || !options.edits || !options.period)
+    if (!options.batches || !options.variants || !options.edits || !options.period || options.alternate_variants == 0)
         return std::unexpected("batches, variants, edits and period must be positive");
     auto count = gates;
     std::size_t first = 0;
@@ -31,9 +32,11 @@ std::expected<std::vector<batch>, std::string> make_trace(std::size_t gates, con
     variant pool(count);
     std::iota(pool.begin(), pool.end(), first);
     std::vector<batch> trace(options.batches);
-    for (auto& siblings : trace) {
-        siblings.reserve(options.variants);
-        for (unsigned index = 0; index < options.variants; ++index) {
+    for (std::size_t round = 0; round < trace.size(); ++round) {
+        auto& siblings = trace[round];
+        auto variants = round % 2 ? options.alternate_variants.value_or(options.variants) : options.variants;
+        siblings.reserve(variants);
+        for (unsigned index = 0; index < variants; ++index) {
             for (std::size_t edit = 0; edit < options.edits; ++edit) {
                 std::uniform_int_distribution<std::size_t> choose(edit, count - 1);
                 std::swap(pool[edit], pool[choose(random)]);

@@ -12,6 +12,13 @@ int main() {
                 std::ranges::min(slots) < 3 || std::ranges::max(slots) >= 6) return 1;
         }
     }
+    options.alternate_variants = 1;
+    auto alternating = qics::make_trace(6, options);
+    if (!alternating || (*alternating)[0].size() != 4 || (*alternating)[1].size() != 1 ||
+        (*alternating)[2].size() != 4) return 1;
+    options.alternate_variants = 0;
+    if (qics::make_trace(6, options)) return 1;
+    options.alternate_variants.reset();
     options.edits = 4;
     if (qics::make_trace(6, options)) return 1;
     options.period = 0;
