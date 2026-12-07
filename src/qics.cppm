@@ -7,6 +7,7 @@ export import :input.qasm;
 export import :input.cliffordopt;
 export import :experiment.comparison;
 export import :experiment.trace;
+export import :experiment.verify;
 
 export namespace qics {
 constexpr auto project_name() noexcept {

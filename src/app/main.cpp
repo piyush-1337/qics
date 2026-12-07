@@ -9,20 +9,33 @@ int main(int argc, char** argv) {
     qics::benchmark_options options;
     bool csv_output = false;
     app.add_option("file", path, "OpenQASM file or CliffordOpt CSV")->required();
-    app.add_option("record", record, "Circuit name in the CSV");
-    app.add_option("--batches", options.batches, "Number of batches")->check(CLI::PositiveNumber);
-    app.add_option("--variants", options.variants, "Variants per batch")->check(CLI::PositiveNumber);
-    app.add_option("--alternate-variants", options.alternate_variants, "Variant count on every second batch")->check(CLI::PositiveNumber);
-    app.add_flag("--csv", csv_output, "Write machine-readable benchmark results");
-    app.add_option("--edits", options.edits, "Distinct gate toggles per variant")->check(CLI::PositiveNumber);
-    app.add_option("--region", options.region, "Editable slots: all, early or late");
-    app.add_option("--period", options.period, "Batches between periodic rebuilds")->check(CLI::PositiveNumber);
-    app.add_option("--seed", options.seed, "Trace generator seed");
-    app.add_flag("--profile", options.profile, "Report phase times from an extra replay");
+    bool verify = false;
+    auto* check = app.add_flag("--verify-corpus", verify, "Check every CSV record and gate slot against Stim");
+    auto* benchmark = app.add_option_group("Benchmark");
+    benchmark->excludes(check);
+    benchmark->add_option("record", record, "Circuit name in the CSV");
+    benchmark->add_option("--batches", options.batches, "Number of batches")->check(CLI::PositiveNumber);
+    benchmark->add_option("--variants", options.variants, "Variants per batch")->check(CLI::PositiveNumber);
+    benchmark->add_option("--alternate-variants", options.alternate_variants, "Variant count on every second batch")->check(CLI::PositiveNumber);
+    benchmark->add_flag("--csv", csv_output, "Write machine-readable benchmark results");
+    benchmark->add_option("--edits", options.edits, "Distinct gate toggles per variant")->check(CLI::PositiveNumber);
+    benchmark->add_option("--region", options.region, "Editable slots: all, early or late");
+    benchmark->add_option("--period", options.period, "Batches between periodic rebuilds")->check(CLI::PositiveNumber);
+    benchmark->add_option("--seed", options.seed, "Trace generator seed");
+    benchmark->add_flag("--profile", options.profile, "Report phase times from an extra replay");
     try {
         app.parse(argc, argv);
     } catch (const CLI::ParseError& error) {
         return app.exit(error);
+    }
+    if (verify) {
+        auto result = qics::verify_corpus(path);
+        if (!result) {
+            std::println(std::cerr, "{}: {}", path, result.error());
+            return 1;
+        }
+        std::println("circuits={} slots={} signed_comparisons={}", result->circuits, result->slots, result->comparisons);
+        return 0;
     }
     auto input = qics::read_circuit(path, record);
     if (!input) {

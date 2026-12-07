@@ -54,6 +54,7 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build --output-on-failure
 ./build/qics RL_SAT_circuits.csv rlf_list_1
+./build/qics bravyi_Sp_6.csv --verify-corpus
 ```
 
 Alternatively, use `direnv allow` to enter the shell automatically.
@@ -61,6 +62,11 @@ Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0
 and record name, or pass a single OpenQASM file using the supported gates.
 The executable reads the input directly. It checks cached variants against
 Stim before timing direct, frozen-reference, periodic, maintained and adaptive runs.
+`--verify-corpus` instead scans the CSV once and checks every record. It
+compares every single-slot variant before and after accepting the middle
+slot, including restoration of that slot. Empty circuits are checked once;
+errors report the record and, for a mismatch, the round and slot. This is
+an exhaustive single-slot check, not an exhaustive check of all subsets.
 
 For performance measurements configure with `-DCMAKE_BUILD_TYPE=Release`.
 For example:

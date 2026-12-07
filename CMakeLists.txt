@@ -38,13 +38,15 @@ target_link_libraries(qics_core PRIVATE libstim)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
   src/simulation/edit_cache.cppm src/simulation/adaptive_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
-  src/app/trace.cppm src/app/comparison.cppm src/app/timing.cppm src/app/results.cppm)
+  src/app/trace.cppm src/app/comparison.cppm src/app/timing.cppm src/app/results.cppm src/app/verify.cppm)
 
 add_executable(qics src/app/main.cpp)
 target_link_libraries(qics PRIVATE qics_core CLI11::Module)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME verify-corpus COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv --verify-corpus)
+  set_tests_properties(verify-corpus PROPERTIES PASS_REGULAR_EXPRESSION "circuits=2 slots=2 signed_comparisons=7")
   add_executable(test_output tests/output.cpp)
   target_link_libraries(test_output PRIVATE qics_core libstim)
   add_test(NAME output-matches-stim-strings COMMAND test_output)

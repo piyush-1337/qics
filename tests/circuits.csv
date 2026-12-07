@@ -4,3 +4,6 @@ include ""qelib1.inc"";
 qreg data[2];
 h data[1]; cx data[1],data[0];
 "
+idle,"OPENQASM 2.0;
+qreg q[3];
+"
