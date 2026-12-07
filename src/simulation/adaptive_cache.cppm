@@ -1,0 +1,77 @@
+export module qics:edit.adaptive;
+import :circuit;
+import :edit.cache;
+import :stim.tableau;
+import std;
+
+export namespace qics {
+enum class reference_action { unchanged, replay, maintain, rebuild };
+
+class adaptive_cache {
+    circuit current;
+    std::unique_ptr<edit_cache> reference;
+    std::set<std::size_t> pending;
+    std::vector<std::size_t> prefix_axes;
+
+    adaptive_cache(const circuit& input, std::unique_ptr<edit_cache> compiled)
+        : current(input), reference(std::move(compiled)), prefix_axes{0} {
+        for (const auto& op : input.gates)
+            prefix_axes.push_back(prefix_axes.back() + (op.kind == gate::s ? 1 : 3));
+    }
+
+public:
+    static std::expected<adaptive_cache, std::string> create(const circuit& input) {
+        auto compiled = edit_cache::create(input);
+        if (!compiled) return std::unexpected(compiled.error());
+        return adaptive_cache(input, std::move(*compiled));
+    }
+
+    std::expected<void, std::string> retain(std::span<const std::size_t> slots) {
+        for (auto slot : slots) {
+            if (slot >= current.gates.size()) return std::unexpected("gate slot out of range");
+        }
+        for (auto slot : slots) {
+            current.gates[slot].enabled = !current.gates[slot].enabled;
+            if (!pending.erase(slot)) pending.insert(slot);
+        }
+        return {};
+    }
+
+    std::expected<signed_tableau, std::string> evaluate(std::span<const std::size_t> slots = {}) const {
+        if (pending.empty()) return reference->evaluate(slots);
+        std::vector<std::size_t> edits;
+        edits.reserve(pending.size() + slots.size());
+        edits.assign(pending.begin(), pending.end());
+        edits.insert(edits.end(), slots.begin(), slots.end());
+        return reference->evaluate(edits);
+    }
+
+    std::expected<reference_action, std::string> prepare(std::size_t variants) {
+        if (!variants) return std::unexpected("expected a nonempty batch");
+        if (pending.empty()) return reference_action::unchanged;
+        double replay = 0;
+        double maintain = 0;
+        for (auto slot : pending) {
+            const double turns = prefix_axes[slot + 1] - prefix_axes[slot];
+            const double apply = turns * 2 * current.qubits;
+            replay += apply;
+            maintain += apply + turns * prefix_axes[slot];
+        }
+        replay *= 2.0 * variants;
+        const double rebuild = 128.0 * current.gates.size() + 2.0 * current.qubits * current.qubits;
+        if (replay <= std::min(maintain, rebuild)) return reference_action::replay;
+        if (maintain <= rebuild) {
+            for (auto slot : pending) {
+                if (auto updated = reference->retain(slot); !updated) return std::unexpected(updated.error());
+            }
+            pending.clear();
+            return reference_action::maintain;
+        }
+        auto compiled = edit_cache::create(current);
+        if (!compiled) return std::unexpected(compiled.error());
+        reference = std::move(*compiled);
+        pending.clear();
+        return reference_action::rebuild;
+    }
+};
+}

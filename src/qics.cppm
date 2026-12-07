@@ -2,6 +2,7 @@ export module qics;
 export import :circuit;
 export import :stim.tableau;
 export import :edit.cache;
+export import :edit.adaptive;
 export import :input.qasm;
 export import :input.cliffordopt;
 export import :experiment.comparison;

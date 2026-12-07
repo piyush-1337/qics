@@ -21,6 +21,20 @@ slot stores at most three signed packed Pauli strings, not a whole tableau.
 After retaining a toggle, only earlier slots need their axes conjugated;
 the retained correction is inverted and later slots stay untouched.
 
+For changing batch sizes use `adaptive_cache::create(circuit)`. Call
+`prepare(variants)` before a batch, `evaluate(slots)` for each candidate,
+and `retain(slots)` for the accepted one. Retained toggles cancel in pairs.
+Preparation can keep the pending edits for replay, update the existing
+cache in place, or rebuild it from the current circuit. Evaluation remains
+exact even if preparation is skipped.
+
+The initial CPU policy estimates work in Pauli-axis comparisons. Applying
+a pending slot costs its number of turns times the 2n generator rows;
+maintaining it also visits the axes of earlier slots. Replay assumes two
+batches of the announced size to account for reuse. Rebuilding uses the
+heuristic score 128 × gate count + 2n². These are work estimates, not
+measured times. No future edit locations or benchmark timings are used.
+
 ## Development (x86_64 Linux)
 
 From the repository root, with Nix flakes enabled:
@@ -37,7 +51,7 @@ Alternatively, use `direnv allow` to enter the shell automatically.
 Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0d38eb1a8bb40d8e91308a75c5a5a9d40c/examples/QCFiles)
 and record name, or pass a single OpenQASM file in the same H/S/CX/CZ subset.
 The executable reads the input directly. It checks cached variants against
-Stim before timing direct, frozen-reference, periodic and maintained-cache runs.
+Stim before timing direct, frozen-reference, periodic, maintained and adaptive runs.
 
 For performance measurements configure with `-DCMAKE_BUILD_TYPE=Release`.
 For example:
@@ -48,7 +62,7 @@ For example:
 
 Each variant toggles distinct slots from the current reference. Each batch
 retains its first variant. The early and late regions use the first and last
-half of the slots (including the middle slot for odd lengths). All four
+half of the slots (including the middle slot for odd lengths). All five
 strategies replay one generated trace. Times are medians of five end-to-end
 runs: initial setup, updates and full signed output generation are included;
 file I/O, trace generation and Stim cross-checks are excluded.

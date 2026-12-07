@@ -5,6 +5,7 @@ namespace qics::detail {
 using clock = std::chrono::steady_clock;
 
 struct phase_times {
+    std::array<std::size_t, 4> actions{};
     clock::duration setup{};
     clock::duration variants{};
     clock::duration output{};

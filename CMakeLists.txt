@@ -37,7 +37,7 @@ target_include_directories(qics_core SYSTEM PRIVATE
 target_link_libraries(qics_core PRIVATE libstim)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
-  src/simulation/edit_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
+  src/simulation/edit_cache.cppm src/simulation/adaptive_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
   src/app/trace.cppm src/app/comparison.cppm src/app/timing.cppm)
 
 add_executable(qics src/app/main.cpp)
@@ -45,6 +45,9 @@ target_link_libraries(qics PRIVATE qics_core CLI11::Module)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(test_adaptive tests/adaptive.cpp)
+  target_link_libraries(test_adaptive PRIVATE qics_core)
+  add_test(NAME adaptive-reference-changes COMMAND test_adaptive)
   add_test(NAME compare-multiple-edits COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
     --batches 5 --variants 3 --edits 2 --period 2 --seed 17 --profile)
   add_executable(test_trace tests/trace.cpp)
