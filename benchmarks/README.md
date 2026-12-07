@@ -51,3 +51,14 @@ batches: adaptive took 1.214 ms versus 0.818 ms for maintained. The model
 estimates the next two batches, not the cost of keeping the same pending
 edits for many batches. Rebuilds were rare; their speed is not established
 by this experiment.
+
+## Signed output cost
+
+We then changed only output formatting: instead of using an output stream
+per Pauli string, write its sign and symbols directly into the owned string.
+All five strategies still produce the same full result; a dedicated test
+compares its bytes against Stim's formatter at widths up to 129 qubits.
+Repeating the identical pinned sweep, adaptive time fell by a geometric
+mean factor of 2.05, and direct time by 1.35. The adaptive output phase alone
+fell by a factor of 3.60. Decision counts were identical. These are sequential
+before/after experiments, not paired hardware-counter measurements.
