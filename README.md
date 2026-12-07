@@ -34,6 +34,8 @@ maintaining it also visits the axes of earlier slots. Replay assumes two
 batches of the announced size to account for reuse. Rebuilding uses the
 heuristic score 128 × gate count + 2n². These are work estimates, not
 measured times. No future edit locations or benchmark timings are used.
+See the [held-out CPU experiment](benchmarks/README.md) for reproduction
+commands, measured speedups and cases where this heuristic loses.
 
 ## Development (x86_64 Linux)
 

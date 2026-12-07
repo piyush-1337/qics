@@ -1,0 +1,53 @@
+# CPU reference-policy experiment
+
+The adaptive policy at `609aaf69` was fixed before this evaluation. Earlier
+experiments used CliffordOpt's `rlf_list_1` through `rlf_list_4` with seeds
+17, 42 and 2501. The held-out sweep uses four different circuits and three
+different seeds. The comparator is the fastest of the four fixed strategies
+for **each whole trace**, selected after timing; it is not an online policy.
+
+## Reproduce
+
+Build in Release mode and obtain [the pinned CliffordOpt CSV](https://raw.githubusercontent.com/m-webster/CliffordOpt/4663db0d38eb1a8bb40d8e91308a75c5a5a9d40c/examples/QCFiles/RL_SAT_circuits.csv)
+(SHA-256 `5f3110ed9048e94628c2d789c6bcbf0bcbdc575747e59938db2d7df9fa0c4314`).
+Run from the project root:
+
+```sh
+taskset -c 0 bash benchmarks/held_out.sh build/release/qics RL_SAT_circuits.csv > held-out.csv
+```
+
+The script takes an executable and a dataset; omit `taskset` if CPU 0 is
+unavailable. It writes 480 rows: five strategies × four circuits × three
+seeds × eight workloads. Each workload retains one two-edit candidate after
+each of 32 batches. Trace generation and validation are untimed; all
+strategies return the complete signed generator images. Use the median for
+each strategy within a trace before computing ratios between strategies.
+
+## Initial results
+
+Release build at `d7869615`, GCC 16.2, i5-12450HX, pinned to CPU 0.
+Each row summarizes 12 traces. Both ratios are geometric means; higher
+speedup is better, and a time ratio near one means the adaptive policy
+tracked the fastest fixed strategy. These short timings are not confidence
+intervals or a claim about other processors.
+
+| Variants/batch | Region | Direct / adaptive | Adaptive / best fixed |
+|---|---|---:|---:|
+| 1 | all | 1.27× | 1.27 |
+| 2 | all | 1.86× | 1.03 |
+| 4 | all | 2.13× | 1.00 |
+| 8 | all | 2.26× | 1.00 |
+| 16 | all | 2.33× | 1.00 |
+| 1 then 16, alternating | all | 2.26× | 1.00 |
+| 1 then 16, alternating | early | 2.35× | 1.00 |
+| 1 then 16, alternating | late | 2.25× | 1.00 |
+
+Across all 96 traces, adaptive was within 5% of the best fixed strategy
+or faster on 82, with a worst time ratio of 1.63. Of 3,072 batch decisions,
+101 needed no change, 655 replayed, 2,313 maintained and 3 rebuilt. The
+weakest workload was sustained one-variant batches. For example, on the
+72-gate `rlf_list_7` at seed 101 it kept replaying for all 31 noninitial
+batches: adaptive took 1.214 ms versus 0.818 ms for maintained. The model
+estimates the next two batches, not the cost of keeping the same pending
+edits for many batches. Rebuilds were rare; their speed is not established
+by this experiment.
