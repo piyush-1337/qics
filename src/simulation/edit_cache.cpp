@@ -34,18 +34,29 @@ void apply_to(tableau& result, const correction& turns) {
     }
 }
 
-correction make_toggle(const operation& op, tableau& suffix) {
+void prepend(const operation& op, tableau& suffix) {
+    switch (op.kind) {
+        case gate::id: break;
+        case gate::x: suffix.prepend_X(op.first); break;
+        case gate::z: suffix.prepend_Z(op.first); break;
+        case gate::s: suffix.prepend_SQRT_Z(op.first); break;
+        case gate::h: suffix.prepend_H_XZ(op.first); break;
+        case gate::swap: suffix.prepend_SWAP(op.first, *op.second); break;
+        case gate::cx: suffix.prepend_ZCX(op.first, *op.second); break;
+        case gate::cz: suffix.prepend_ZCZ(op.first, *op.second); break;
+    }
+}
+
+correction make_toggle(const operation& op, const tableau& suffix) {
     const auto first = op.first;
     correction turns;
     switch (op.kind) {
         case gate::id: break;
         case gate::x:
             turns = {suffix.xs[first], suffix.xs[first]};
-            if (op.enabled) suffix.prepend_X(first);
             break;
         case gate::z:
             turns = {suffix.zs[first], suffix.zs[first]};
-            if (op.enabled) suffix.prepend_Z(first);
             break;
         case gate::swap: {
             const auto second = *op.second;
@@ -57,16 +68,13 @@ correction make_toggle(const operation& op, tableau& suffix) {
             both_y.ref() *= both_z;
             both_y.sign = !both_y.sign;
             turns = {std::move(both_x), std::move(both_y), std::move(both_z)};
-            if (op.enabled) suffix.prepend_SWAP(first, second);
             break;
         }
         case gate::s:
             turns = {suffix.zs[first]};
-            if (op.enabled) suffix.prepend_SQRT_Z(first);
             break;
         case gate::h:
             turns = {suffix.zs[first], suffix.xs[first], suffix.zs[first]};
-            if (op.enabled) suffix.prepend_H_XZ(first);
             break;
         case gate::cx:
         case gate::cz: {
@@ -76,8 +84,6 @@ correction make_toggle(const operation& op, tableau& suffix) {
             joint.ref() *= turns.back();
             joint.sign = !joint.sign;
             turns.push_back(std::move(joint));
-            if (op.enabled && op.kind == gate::cx) suffix.prepend_ZCX(first, second);
-            if (op.enabled && op.kind == gate::cz) suffix.prepend_ZCZ(first, second);
             break;
         }
     }
@@ -88,23 +94,54 @@ correction make_toggle(const operation& op, tableau& suffix) {
 
 struct edit_cache::storage {
     tableau current;
+    std::optional<std::vector<std::size_t>> selected;
     std::vector<correction> toggles;
 
-    explicit storage(const circuit& input)
-        : current(detail::compile_native(input)), toggles(input.gates.size()) {
-        auto suffix = tableau::identity(input.qubits);
-        for (auto end = toggles.size(); end > 0; --end) {
-            toggles[end - 1] = make_toggle(input.gates[end - 1], suffix);
+    storage(const circuit& input, edit_selection sites) : current(detail::compile_native(input)) {
+        if (sites) {
+            selected.emplace(sites->begin(), sites->end());
+            std::ranges::sort(*selected);
+            selected->erase(std::ranges::unique(*selected).begin(), selected->end());
         }
+        toggles.resize(selected ? selected->size() : input.gates.size());
+        if (toggles.empty()) return;
+        auto suffix = tableau::identity(input.qubits);
+        auto remaining = toggles.size();
+        for (auto end = input.gates.size(); remaining; --end) {
+            auto slot = end - 1;
+            const auto& op = input.gates[slot];
+            if (!selected || (*selected)[remaining - 1] == slot)
+                toggles[--remaining] = make_toggle(op, suffix);
+            if (remaining && op.enabled) prepend(op, suffix);
+        }
+    }
+
+    std::optional<std::size_t> index(std::size_t slot) const {
+        if (!selected) return slot < toggles.size() ? std::optional{slot} : std::nullopt;
+        auto found = std::ranges::lower_bound(*selected, slot);
+        if (found == selected->end() || *found != slot) return {};
+        return static_cast<std::size_t>(found - selected->begin());
     }
 };
 
-edit_cache::edit_cache(const circuit& reference) : data(std::make_unique<storage>(reference)) {}
+edit_cache::edit_cache(const circuit& reference, edit_selection selected)
+    : data(std::make_unique<storage>(reference, selected)) {}
 edit_cache::~edit_cache() = default;
 
-std::expected<std::unique_ptr<edit_cache>, std::string> edit_cache::create(const circuit& reference) {
+std::expected<std::unique_ptr<edit_cache>, std::string> edit_cache::create(const circuit& reference, edit_selection selected) {
     if (auto valid = reference.validate(); !valid) return std::unexpected(valid.error());
-    return std::unique_ptr<edit_cache>(new edit_cache(reference));
+    if (selected && std::ranges::any_of(*selected, [&](auto slot) { return slot >= reference.gates.size(); }))
+        return std::unexpected("selected gate slot out of range");
+    return std::unique_ptr<edit_cache>(new edit_cache(reference, selected));
+}
+
+edit_selection edit_cache::selected_slots() const {
+    if (data->selected) return std::span<const std::size_t>(*data->selected);
+    return {};
+}
+
+bool edit_cache::can_edit(std::size_t slot) const {
+    return data->index(slot).has_value();
 }
 
 std::expected<signed_tableau, std::string> edit_cache::evaluate(std::span<const std::size_t> toggles) const {
@@ -113,8 +150,9 @@ std::expected<signed_tableau, std::string> edit_cache::evaluate(std::span<const 
     auto result = data->current;
     for (std::size_t begin = 0; begin < slots.size();) {
         const auto slot = slots[begin];
-        if (slot >= data->toggles.size()) return std::unexpected("gate slot out of range");
-        const auto& turns = data->toggles[slot];
+        auto index = data->index(slot);
+        if (!index) return std::unexpected("gate slot is not editable");
+        const auto& turns = data->toggles[*index];
         auto end = begin + 1;
         while (end < slots.size() && slots[end] == slot) ++end;
         if ((end - begin) % 2) apply_to(result, turns);
@@ -124,10 +162,11 @@ std::expected<signed_tableau, std::string> edit_cache::evaluate(std::span<const 
 }
 
 std::expected<void, std::string> edit_cache::retain(std::size_t slot) {
-    if (slot >= data->toggles.size()) return std::unexpected("gate slot out of range");
-    auto& accepted = data->toggles[slot];
+    auto position = data->index(slot);
+    if (!position) return std::unexpected("gate slot is not editable");
+    auto& accepted = data->toggles[*position];
     apply_to(data->current, accepted);
-    for (std::size_t index = 0; index < slot; ++index) {
+    for (std::size_t index = 0; index < *position; ++index) {
         for (auto& axis : data->toggles[index]) rotate(axis, accepted);
     }
     invert(accepted);

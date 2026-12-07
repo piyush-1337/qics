@@ -13,6 +13,13 @@ images for that variant without changing the reference. Slots can arrive in
 any order and toggling a slot twice cancels. `retain(slot)` makes one
 toggle permanent so subsequent evaluations start from the new reference.
 
+If the experiment knows its editable slots in advance, pass them as the
+second argument to `edit_cache::create` or `adaptive_cache::create`.
+The cache owns a normalized copy of the selection. Unselected gates still
+contribute to the transformation and suffixes, but have no correction
+entry. Attempting to toggle one returns an error. Omitting the selection
+caches all slots; an explicitly empty span caches none.
+
 For a gate followed by suffix B, the output-side deletion is B G⁻¹ B⁻¹.
 The cache builds these corrections in a backward sweep. A positive axis P
 denotes exp(−iπP/4); negating the axis reverses the turn. S uses Z; H uses
@@ -91,6 +98,9 @@ strategies replay one generated trace. Times are medians of five end-to-end
 runs: initial setup, updates and full signed output generation are included;
 file I/O, trace generation and Stim cross-checks are excluded.
 Use `--alternate-variants N` for a different batch size every second batch.
+Use `--slots 0,7,15` to restrict the trace to those slots. Compare with and
+without `--cache-selected` using the same seed: the flag changes cache
+construction and maintenance, not which variants are evaluated.
 One warm-up/verification pass precedes the timed runs. Strategy order rotates
 over five trials so every strategy occupies each timing position once.
 `--csv` writes one row per strategy; add `--profile` for phase times and

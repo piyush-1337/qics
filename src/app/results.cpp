@@ -12,7 +12,8 @@ void print_results(const std::array<result_row, 5>& rows, std::size_t qubits, st
         auto writer = csv::make_csv_writer(std::cout);
         writer << std::array{"record", "qubits", "gates", "batches", "variants", "alternate_variants", "edits",
                              "region", "period", "seed", "strategy", "median_ms", "speedup", "setup_ms",
-                             "evaluate_ms", "output_ms", "maintenance_ms", "unchanged", "replay", "maintain", "rebuild"};
+                             "evaluate_ms", "output_ms", "maintenance_ms", "unchanged", "replay", "maintain", "rebuild",
+                             "slots", "cache_selected"};
         for (const auto& row : rows) {
             std::vector<std::string> fields{std::string(record), std::to_string(qubits), std::to_string(gates),
                 std::to_string(options.batches), std::to_string(options.variants), std::to_string(alternate),
@@ -22,6 +23,8 @@ void print_results(const std::array<result_row, 5>& rows, std::size_t qubits, st
                 fields.push_back(options.profile ? std::format("{:.6f}", time) : "");
             for (auto count : row.actions)
                 fields.push_back(options.profile && row.strategy == "adaptive" ? std::to_string(count) : "");
+            fields.push_back(std::format("{}", options.slots));
+            fields.push_back(options.cache_selected ? "true" : "false");
             writer << fields;
         }
         return;
@@ -29,6 +32,7 @@ void print_results(const std::array<result_row, 5>& rows, std::size_t qubits, st
     std::println("qubits={} gates={} batches={} variants={} alternate={} edits={} region={} period={} seed={}",
                  qubits, gates, options.batches, options.variants, alternate, options.edits,
                  options.region, options.period, options.seed);
+    if (!options.slots.empty()) std::println("editable slots={} cache_selected={}", options.slots, options.cache_selected);
     for (const auto& row : rows) {
         std::println("{}: {:.3f} ms median, {:.2f}x vs direct", row.strategy, row.elapsed[2], rows[0].elapsed[2] / row.elapsed[2]);
         if (!options.profile) continue;

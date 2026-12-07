@@ -11,6 +11,8 @@ struct benchmark_options {
     std::string region = "all";
     bool profile = false;
     std::optional<unsigned> alternate_variants;
+    std::vector<std::size_t> slots;
+    bool cache_selected = false;
 };
 
 using variant = std::vector<std::size_t>;
@@ -27,10 +29,20 @@ std::expected<std::vector<batch>, std::string> make_trace(std::size_t gates, con
     } else if (options.region != "all") {
         return std::unexpected("region must be all, early or late");
     }
-    if (options.edits > count) return std::unexpected("more distinct edits than slots in the selected region");
     std::mt19937 random(options.seed);
-    variant pool(count);
-    std::iota(pool.begin(), pool.end(), first);
+    variant pool = options.slots;
+    if (pool.empty()) {
+        if (options.cache_selected) return std::unexpected("--cache-selected requires explicit --slots");
+        pool.resize(count);
+        std::iota(pool.begin(), pool.end(), first);
+    } else {
+        if (options.region != "all") return std::unexpected("use either explicit slots or a region");
+        std::ranges::sort(pool);
+        if (pool.back() >= gates || std::ranges::adjacent_find(pool) != pool.end())
+            return std::unexpected("editable slots must be distinct and in range");
+        count = pool.size();
+    }
+    if (options.edits > count) return std::unexpected("more distinct edits than editable slots");
     std::vector<batch> trace(options.batches);
     for (std::size_t round = 0; round < trace.size(); ++round) {
         auto& siblings = trace[round];

@@ -17,18 +17,18 @@ void toggle(circuit& input, const variant& slots) {
 }
 
 std::expected<void, std::string> run(strategy mode, circuit input, const std::vector<batch>& trace,
-                                     unsigned period, bool verify) {
+                                     unsigned period, bool verify, edit_selection selected) {
     std::unique_ptr<edit_cache> cache;
     std::optional<adaptive_cache> adaptive;
     auto rebuild = [&]() -> std::expected<void, std::string> {
-        auto next = edit_cache::create(input);
+        auto next = edit_cache::create(input, selected);
         if (!next) return std::unexpected(next.error());
         cache = std::move(*next);
         return {};
     };
     if (mode == strategy::adaptive) {
         detail::phase_timer timer(&detail::phase_times::setup);
-        auto created = adaptive_cache::create(input);
+        auto created = adaptive_cache::create(input, selected);
         if (!created) return std::unexpected(created.error());
         adaptive.emplace(std::move(*created));
     } else if (mode != strategy::direct) {
@@ -95,16 +95,18 @@ export std::expected<void, std::string> compare(const circuit& input, const benc
                                                 bool csv_output = false, std::string_view record = {}) {
     auto trace = make_trace(input.gates.size(), options);
     if (!trace) return std::unexpected(trace.error());
+    edit_selection selected;
+    if (options.cache_selected) selected = options.slots;
     constexpr std::array modes{strategy::direct, strategy::frozen, strategy::periodic, strategy::maintained, strategy::adaptive};
     std::array<detail::result_row, modes.size()> rows{{{"direct"}, {"frozen"}, {"periodic"}, {"maintained"}, {"adaptive"}}};
     for (auto mode : modes) {
-        if (auto result = run(mode, input, *trace, options.period, mode != strategy::direct); !result) return result;
+        if (auto result = run(mode, input, *trace, options.period, mode != strategy::direct, selected); !result) return result;
     }
     for (std::size_t trial = 0; trial < rows.front().elapsed.size(); ++trial) {
         for (std::size_t offset = 0; offset < modes.size(); ++offset) {
             const auto index = (trial + offset) % modes.size();
             const auto start = detail::clock::now();
-            if (auto result = run(modes[index], input, *trace, options.period, false); !result) return result;
+            if (auto result = run(modes[index], input, *trace, options.period, false, selected); !result) return result;
             rows[index].elapsed[trial] = std::chrono::duration<double, std::milli>(detail::clock::now() - start).count();
         }
     }
@@ -114,7 +116,7 @@ export std::expected<void, std::string> compare(const circuit& input, const benc
         if (!options.profile) continue;
         detail::phase_times times;
         detail::profile_scope profile(times);
-        if (auto result = run(modes[index], input, *trace, options.period, false); !result) return result;
+        if (auto result = run(modes[index], input, *trace, options.period, false, selected); !result) return result;
         auto ms = [](auto duration) { return std::chrono::duration<double, std::milli>(duration).count(); };
         row.setup = ms(times.setup);
         row.evaluate = ms(times.variants - times.output);

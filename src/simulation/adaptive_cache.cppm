@@ -16,20 +16,22 @@ class adaptive_cache {
 
     adaptive_cache(const circuit& input, std::unique_ptr<edit_cache> compiled)
         : current(input), reference(std::move(compiled)), prefix_axes{0} {
-        for (const auto& op : input.gates)
-            prefix_axes.push_back(prefix_axes.back() + gate_types[static_cast<std::size_t>(op.kind)].turns);
+        for (std::size_t slot = 0; slot < input.gates.size(); ++slot) {
+            auto turns = gate_types[static_cast<std::size_t>(input.gates[slot].kind)].turns;
+            prefix_axes.push_back(prefix_axes.back() + (reference->can_edit(slot) ? turns : 0));
+        }
     }
 
 public:
-    static std::expected<adaptive_cache, std::string> create(const circuit& input) {
-        auto compiled = edit_cache::create(input);
+    static std::expected<adaptive_cache, std::string> create(const circuit& input, edit_selection selected = std::nullopt) {
+        auto compiled = edit_cache::create(input, selected);
         if (!compiled) return std::unexpected(compiled.error());
         return adaptive_cache(input, std::move(*compiled));
     }
 
     std::expected<void, std::string> retain(std::span<const std::size_t> slots) {
         for (auto slot : slots) {
-            if (slot >= current.gates.size()) return std::unexpected("gate slot out of range");
+            if (!reference->can_edit(slot)) return std::unexpected("gate slot is not editable");
         }
         for (auto slot : slots) {
             current.gates[slot].enabled = !current.gates[slot].enabled;
@@ -72,7 +74,7 @@ public:
             replayed_variants = 0;
             return reference_action::maintain;
         }
-        auto compiled = edit_cache::create(current);
+        auto compiled = edit_cache::create(current, reference->selected_slots());
         if (!compiled) return std::unexpected(compiled.error());
         reference = std::move(*compiled);
         pending.clear();
