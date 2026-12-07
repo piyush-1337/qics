@@ -3,6 +3,7 @@
 CPU-first experiments in reusing compiled Clifford circuit transformations.
 See [the project specification](docs/proj_spec.md). The `qics` module
 compiles H, S, CX and CZ circuits to signed generator images using Stim.
+It also accepts X, Z, SWAP and identity slots used in the CliffordOpt data.
 
 ## Gate edits
 
@@ -20,6 +21,9 @@ product of those commuting axes. Each axis is transported through B, so a
 slot stores at most three signed packed Pauli strings, not a whole tableau.
 After retaining a toggle, only earlier slots need their axes conjugated;
 the retained correction is inverted and later slots stay untouched.
+X and Z each use two turns about their own axis. SWAP uses three commuting
+turns about XX, YY and ZZ. Identity uses none. Removing SWAP or identity
+still toggles one original slot; the importer does not expand or drop gates.
 
 For changing batch sizes use `adaptive_cache::create(circuit)`. Call
 `prepare(variants)` before a batch, `evaluate(slots)` for each candidate,
@@ -54,7 +58,7 @@ ctest --test-dir build --output-on-failure
 
 Alternatively, use `direnv allow` to enter the shell automatically.
 Supply a [CliffordOpt CSV](https://github.com/m-webster/CliffordOpt/tree/4663db0d38eb1a8bb40d8e91308a75c5a5a9d40c/examples/QCFiles)
-and record name, or pass a single OpenQASM file in the same H/S/CX/CZ subset.
+and record name, or pass a single OpenQASM file using the supported gates.
 The executable reads the input directly. It checks cached variants against
 Stim before timing direct, frozen-reference, periodic, maintained and adaptive runs.
 

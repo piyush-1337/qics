@@ -62,11 +62,10 @@ std::expected<circuit, std::string> read_qasm(std::string_view source) {
             auto* call = dynamic_cast<ast::DeclaredGate*>(stmt.get());
             auto* cnot = dynamic_cast<ast::CNOTGate*>(stmt.get());
             if ((!call && !cnot) || !reg) return std::unexpected("unsupported circuit statement");
-            static const std::map<std::string, gate> gates{
-                {"s", gate::s}, {"h", gate::h}, {"cx", gate::cx}, {"cz", gate::cz}};
-            const auto kind = gates.find(call ? call->name() : "cx");
-            if (kind == gates.end()) return std::unexpected("unsupported gate: " + call->name());
-            const bool pair = kind->second == gate::cx || kind->second == gate::cz;
+            auto name = call ? std::string_view(call->name()) : "cx";
+            auto kind = std::ranges::find(gate_types, name, &gate_description::qasm);
+            if (kind == gate_types.end()) return std::unexpected("unsupported gate: " + call->name());
+            const bool pair = kind->paired;
             if (call && (call->num_cargs() || call->num_qargs() != (pair ? 2 : 1)))
                 return std::unexpected("invalid gate arguments");
             auto index = [&](const ast::VarAccess& arg) -> std::optional<std::uint32_t> {
@@ -76,7 +75,7 @@ std::expected<circuit, std::string> read_qasm(std::string_view source) {
             };
             auto first = index(call ? call->qarg(0) : cnot->ctrl());
             if (!first) return std::unexpected("expected an indexed qubit");
-            operation op{kind->second, *first};
+            operation op{static_cast<gate>(kind - gate_types.begin()), *first};
             if (pair) {
                 op.second = index(call ? call->qarg(1) : cnot->tgt());
                 if (!op.second || op.second == first) return std::unexpected("invalid target qubit");

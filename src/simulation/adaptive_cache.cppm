@@ -17,7 +17,7 @@ class adaptive_cache {
     adaptive_cache(const circuit& input, std::unique_ptr<edit_cache> compiled)
         : current(input), reference(std::move(compiled)), prefix_axes{0} {
         for (const auto& op : input.gates)
-            prefix_axes.push_back(prefix_axes.back() + (op.kind == gate::s ? 1 : 3));
+            prefix_axes.push_back(prefix_axes.back() + gate_types[static_cast<std::size_t>(op.kind)].turns);
     }
 
 public:

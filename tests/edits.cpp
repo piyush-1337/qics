@@ -36,10 +36,11 @@ int main() {
     for (int sample = 0; sample < 30; ++sample) {
         qics::circuit input{5, {}};
         for (int slot = 0; slot < 16; ++slot) {
-            auto kind = static_cast<qics::gate>(random() % 4);
+            auto kind = static_cast<qics::gate>(random() % qics::gate_types.size());
             auto first = static_cast<std::uint32_t>(random() % input.qubits);
             qics::operation op{kind, first};
-            if (kind == cx || kind == cz) op.second = (first + 1 + random() % 4) % input.qubits;
+            if (qics::gate_types[static_cast<std::size_t>(kind)].paired)
+                op.second = (first + 1 + random() % 4) % input.qubits;
             op.enabled = random() % 3 != 0;
             input.gates.push_back(op);
         }

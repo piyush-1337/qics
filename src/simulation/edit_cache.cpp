@@ -38,6 +38,28 @@ correction make_toggle(const operation& op, tableau& suffix) {
     const auto first = op.first;
     correction turns;
     switch (op.kind) {
+        case gate::id: break;
+        case gate::x:
+            turns = {suffix.xs[first], suffix.xs[first]};
+            if (op.enabled) suffix.prepend_X(first);
+            break;
+        case gate::z:
+            turns = {suffix.zs[first], suffix.zs[first]};
+            if (op.enabled) suffix.prepend_Z(first);
+            break;
+        case gate::swap: {
+            const auto second = *op.second;
+            pauli both_x = suffix.xs[first];
+            both_x.ref() *= suffix.xs[second];
+            pauli both_z = suffix.zs[first];
+            both_z.ref() *= suffix.zs[second];
+            pauli both_y = both_x;
+            both_y.ref() *= both_z;
+            both_y.sign = !both_y.sign;
+            turns = {std::move(both_x), std::move(both_y), std::move(both_z)};
+            if (op.enabled) suffix.prepend_SWAP(first, second);
+            break;
+        }
         case gate::s:
             turns = {suffix.zs[first]};
             if (op.enabled) suffix.prepend_SQRT_Z(first);

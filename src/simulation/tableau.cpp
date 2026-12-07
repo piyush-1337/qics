@@ -13,12 +13,9 @@ qics_detail::tableau compile_native(const circuit& input) {
     }
     for (const auto& op : input.gates) {
         if (!op.enabled) continue;
-        switch (op.kind) {
-            case gate::h: program.safe_append_u("H", {op.first}); break;
-            case gate::s: program.safe_append_u("S", {op.first}); break;
-            case gate::cx: program.safe_append_u("CX", {op.first, *op.second}); break;
-            case gate::cz: program.safe_append_u("CZ", {op.first, *op.second}); break;
-        }
+        const auto name = gate_types[static_cast<std::size_t>(op.kind)].stim;
+        if (op.second) program.safe_append_u(name, {op.first, *op.second});
+        else program.safe_append_u(name, {op.first});
     }
     return stim::circuit_to_tableau<64>(program, false, false, false);
 }
