@@ -84,3 +84,25 @@ Across these 96 new traces:
 - The revised policy maintained on 2,473 batches, replayed on 499 and
   needed no changes on 100. No rebuilds were selected on this split.
   Dense edits and larger circuits remain separate workloads.
+
+## Known editable slots on long circuits
+
+On the pinned `bravyi_ham.csv` (SHA-256
+`7e4505686f2d2ed3a9c697d2825e33f0e1a225cbc5325db8404b77c66d5ed50c`),
+we declared eight editable slots before generating each trace. For each
+record we ran the CLI twice, changing only `--cache-selected`. Both runs
+included full signed output and checked variants against direct Stim. All
+other gates remained part of the reference circuit.
+
+| Record (55 qubits each) | Gates | All-slot adaptive | Selected-slot adaptive |
+|---|---:|---:|---:|
+| cycle_graph_55_n_55_nsteps_36 | 481 | 4.038 ms | 3.272 ms |
+| triangular_lattice_graph_9_n_55_nsteps_12 | 2,737 | 5.960 ms | 3.659 ms |
+
+Values are the median of the three per-seed end-to-end medians (seeds 101,
+337 and 2027). Use `--batches 16 --variants 8 --edits 2 --profile`, pinned
+to CPU 0. The respective `--slots` arguments were
+`0,68,137,206,274,343,411,480` and `0,391,782,1173,1564,1955,2346,2736`.
+At 2,737 gates the median profiled maintenance phase fell from 1.242 ms
+to 0.131 ms. This is a benefit of knowing the editable set in advance, not
+a claim that any arbitrary gate can still be edited with this smaller cache.
