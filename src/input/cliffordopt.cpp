@@ -14,12 +14,11 @@ std::expected<mio::mmap_source, std::string> map_input(const std::filesystem::pa
 }
 
 template<class Visit>
-std::expected<void, std::string> scan_csv(std::string_view contents, Visit&& visit) {
+std::expected<void, std::string> scan_csv(const std::filesystem::path& path, Visit&& visit) {
     try {
-        std::ispanstream stream(contents);
         csv::CSVFormat format;
         format.no_header().variable_columns(true);
-        csv::CSVReader reader(stream, format);
+        csv::CSVReader reader(path.string(), format);
         std::size_t number = 0;
         for (auto& row : reader) {
             ++number;
@@ -40,12 +39,13 @@ std::expected<void, std::string> scan_csv(std::string_view contents, Visit&& vis
 
 std::expected<circuit, std::string> read_circuit(const std::filesystem::path& path,
                                                 std::optional<std::string_view> record) {
-    auto mapped = map_input(path);
-    if (!mapped) return std::unexpected(mapped.error());
-    const std::string_view contents(mapped->data(), mapped->size());
-    if (!record) return read_qasm(contents);
+    if (!record) {
+        auto mapped = map_input(path);
+        if (!mapped) return std::unexpected(mapped.error());
+        return read_qasm(std::string_view(mapped->data(), mapped->size()));
+    }
     std::expected<circuit, std::string> found = std::unexpected("circuit not found: " + std::string(*record));
-    auto result = scan_csv(contents, [&](std::string_view name, std::string_view source) -> std::expected<bool, std::string> {
+    auto result = scan_csv(path, [&](std::string_view name, std::string_view source) -> std::expected<bool, std::string> {
         if (name != *record) return true;
         found = read_qasm(source);
         if (!found) return std::unexpected(found.error());
@@ -56,9 +56,7 @@ std::expected<circuit, std::string> read_circuit(const std::filesystem::path& pa
 }
 
 std::expected<void, std::string> visit_circuits(const std::filesystem::path& path, circuit_visitor visit) {
-    auto mapped = map_input(path);
-    if (!mapped) return std::unexpected(mapped.error());
-    return scan_csv(std::string_view(mapped->data(), mapped->size()),
+    return scan_csv(path,
         [&](std::string_view name, std::string_view source) -> std::expected<bool, std::string> {
             auto input = read_qasm(source);
             if (!input) return std::unexpected(input.error());

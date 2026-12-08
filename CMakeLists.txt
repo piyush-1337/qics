@@ -43,6 +43,8 @@ install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME multi-chunk-csv COMMAND ${CMAKE_COMMAND} -DQICS=$<TARGET_FILE:qics>
+    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/large_csv.cmake)
   add_executable(test_selected_slots tests/selected_slots.cpp)
   target_link_libraries(test_selected_slots PRIVATE qics_core)
   add_test(NAME selected-gate-slots COMMAND test_selected_slots)
