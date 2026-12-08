@@ -83,6 +83,10 @@ compares every single-slot variant before and after accepting the middle
 slot, including restoration of that slot. Empty circuits are checked once;
 errors report the record and, for a mismatch, the round and slot. This is
 an exhaustive single-slot check, not an exhaustive check of all subsets.
+Use `--progress` to log each successfully verified record to stderr.
+After an interruption, resume at the next 1-based data record with
+`--first-record N`; optionally set an inclusive `--last-record M` for a
+shard. Counts are for this invocation only. Resume against the identical CSV.
 
 For performance measurements configure with `-DCMAKE_BUILD_TYPE=Release`.
 For example:

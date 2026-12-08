@@ -55,13 +55,21 @@ std::expected<circuit, std::string> read_circuit(const std::filesystem::path& pa
     return found;
 }
 
-std::expected<void, std::string> visit_circuits(const std::filesystem::path& path, circuit_visitor visit) {
-    return scan_csv(path,
+std::expected<void, std::string> visit_circuits(const std::filesystem::path& path, circuit_visitor visit,
+                                              std::size_t first, std::size_t last) {
+    if (!first || first > last) return std::unexpected("invalid record range");
+    std::size_t record = 0;
+    auto scanned = scan_csv(path,
         [&](std::string_view name, std::string_view source) -> std::expected<bool, std::string> {
+            if (++record < first) return true;
             auto input = read_qasm(source);
             if (!input) return std::unexpected(input.error());
             if (auto result = visit(name, std::move(*input)); !result) return std::unexpected(result.error());
-            return true;
+            return record < last;
         });
+    if (!scanned) return scanned;
+    if (record < first || (last != std::numeric_limits<std::size_t>::max() && record < last))
+        return std::unexpected("requested record range extends beyond end of corpus");
+    return {};
 }
 }

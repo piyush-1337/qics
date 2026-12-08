@@ -11,6 +11,11 @@ int main(int argc, char** argv) {
     app.add_option("file", path, "OpenQASM file or CliffordOpt CSV")->required();
     bool verify = false;
     auto* check = app.add_flag("--verify-corpus", verify, "Check every CSV record and gate slot against Stim");
+    std::size_t first = 1, last = std::numeric_limits<std::size_t>::max();
+    bool progress = false;
+    app.add_option("--first-record", first, "First data record to verify (1-based)")->check(CLI::PositiveNumber)->needs(check);
+    app.add_option("--last-record", last, "Last data record to verify (inclusive)")->check(CLI::PositiveNumber)->needs(check);
+    app.add_flag("--progress", progress, "Report each completed record to stderr")->needs(check);
     auto* benchmark = app.add_option_group("Benchmark");
     benchmark->add_option("--slots", options.slots, "Editable gate slots (zero-based, comma-separated)")->delimiter(',');
     benchmark->add_flag("--cache-selected", options.cache_selected, "Cache corrections only for the declared slots");
@@ -31,7 +36,7 @@ int main(int argc, char** argv) {
         return app.exit(error);
     }
     if (verify) {
-        auto result = qics::verify_corpus(path);
+        auto result = qics::verify_corpus(path, first, last, progress);
         if (!result) {
             std::println(std::cerr, "{}: {}", path, result.error());
             return 1;

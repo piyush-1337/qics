@@ -10,9 +10,10 @@ struct corpus_counts {
     std::size_t circuits{}, slots{}, comparisons{};
 };
 
-std::expected<corpus_counts, std::string> verify_corpus(const std::filesystem::path& path) {
+std::expected<corpus_counts, std::string> verify_corpus(const std::filesystem::path& path,
+    std::size_t first = 1, std::size_t last = std::numeric_limits<std::size_t>::max(), bool progress = false) {
     corpus_counts counts;
-    auto scanned = visit_circuits(path, [&](std::string_view, circuit input) -> std::expected<void, std::string> {
+    auto scanned = visit_circuits(path, [&](std::string_view name, circuit input) -> std::expected<void, std::string> {
         auto cached = edit_cache::create(input);
         if (!cached) return std::unexpected(cached.error());
         auto compare = [&](std::span<const std::size_t> slots) -> std::expected<void, std::string> {
@@ -41,8 +42,10 @@ std::expected<corpus_counts, std::string> verify_corpus(const std::filesystem::p
         }
         ++counts.circuits;
         counts.slots += size;
+        if (progress) std::println(std::cerr, "verified record={} name={} slots={} signed_comparisons={}",
+            first + counts.circuits - 1, name, counts.slots, counts.comparisons);
         return {};
-    });
+    }, first, last);
     if (!scanned) return std::unexpected(scanned.error());
     if (!counts.circuits) return std::unexpected("no circuit records");
     return counts;

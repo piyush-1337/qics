@@ -43,6 +43,8 @@ install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME resume-corpus COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv --verify-corpus --first-record 2 --last-record 2 --progress)
+  set_tests_properties(resume-corpus PROPERTIES PASS_REGULAR_EXPRESSION "circuits=1 slots=0 signed_comparisons=1")
   add_test(NAME multi-chunk-csv COMMAND ${CMAKE_COMMAND} -DQICS=$<TARGET_FILE:qics>
     -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/large_csv.cmake)
   add_executable(test_selected_slots tests/selected_slots.cpp)
