@@ -106,3 +106,32 @@ to CPU 0. The respective `--slots` arguments were
 At 2,737 gates the median profiled maintenance phase fell from 1.242 ms
 to 0.131 ms. This is a benefit of knowing the editable set in advance, not
 a claim that any arbitrary gate can still be edited with this smaller cache.
+
+## Cold starts
+
+On the 481- and 2,737-gate records above, one cold variant favored direct
+Stim, while four variants in the first batch favored eager adaptive reuse.
+We therefore tested (not fitted on the evaluation records) a four-request
+threshold. It uses only past direct variants and the current announced
+batch. No remaining trace length is available to the policy.
+
+Reproduce the held-out comparison with
+`taskset -c 0 bash benchmarks/cold_start.sh build/clean/qics bravyi_ham.csv`.
+Three different Hamiltonian records, two new seeds and nine batch shapes
+give 54 paired comparisons. Each pair reuses the exact trace and reverses
+execution order on the second seed. The table gives geometric mean eager
+time divided by deferred time; above one favors deferral.
+
+| Batches | 1 variant/batch | 2 variants/batch | 4 variants/batch |
+|---:|---:|---:|---:|
+| 1 | 2.52 | 1.33 | 1.00 |
+| 3 | 0.90 | 0.68 | 0.99 |
+| 6 | 0.64 | 0.76 | 0.95 |
+
+Deferral won all six one-batch comparisons at each of sizes one and two.
+For a six-batch stream of singletons it paid for three direct compilations
+and then built the cache anyway. At four variants both modes build on the
+first batch; their differences illustrate timing noise. The sweep shared
+the machine with corpus verification, so treat the ratios as exploratory.
+The result supports offering deferral for short sessions, not changing the
+default for sustained experimentation.

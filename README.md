@@ -102,6 +102,11 @@ strategies replay one generated trace. Times are medians of five end-to-end
 runs: initial setup, updates and full signed output generation are included;
 file I/O, trace generation and Stim cross-checks are excluded.
 Use `--alternate-variants N` for a different batch size every second batch.
+For an unknown session length, `--defer-cache` benchmarks an alternative
+adaptive startup: use direct Stim until prior direct variants plus the
+announced batch reach four, then compile the current retained circuit.
+The other strategies are unchanged. Eager startup remains the default:
+deferral helps isolated requests but can lose on repeated small batches.
 Use `--slots 0,7,15` to restrict the trace to those slots. Compare with and
 without `--cache-selected` using the same seed: the flag changes cache
 construction and maintenance, not which variants are evaluated.

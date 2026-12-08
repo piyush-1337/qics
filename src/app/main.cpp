@@ -19,6 +19,7 @@ int main(int argc, char** argv) {
     auto* benchmark = app.add_option_group("Benchmark");
     benchmark->add_option("--slots", options.slots, "Editable gate slots (zero-based, comma-separated)")->delimiter(',');
     benchmark->add_flag("--cache-selected", options.cache_selected, "Cache corrections only for the declared slots");
+    benchmark->add_flag("--defer-cache", options.defer_cache, "Start adaptive evaluation directly in Stim for short batches");
     benchmark->excludes(check);
     benchmark->add_option("record", record, "Circuit name in the CSV");
     benchmark->add_option("--batches", options.batches, "Number of batches")->check(CLI::PositiveNumber);

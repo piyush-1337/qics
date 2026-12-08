@@ -43,6 +43,9 @@ install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME delayed-cache-start COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
+    --batches 5 --variants 1 --seed 17 --profile --defer-cache)
+  set_tests_properties(delayed-cache-start PROPERTIES PASS_REGULAR_EXPRESSION "decisions: unchanged=1")
   add_test(NAME resume-corpus COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv --verify-corpus --first-record 2 --last-record 2 --progress)
   set_tests_properties(resume-corpus PROPERTIES PASS_REGULAR_EXPRESSION "circuits=1 slots=0 signed_comparisons=1")
   add_test(NAME multi-chunk-csv COMMAND ${CMAKE_COMMAND} -DQICS=$<TARGET_FILE:qics>

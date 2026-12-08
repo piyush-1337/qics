@@ -13,6 +13,7 @@ struct benchmark_options {
     std::optional<unsigned> alternate_variants;
     std::vector<std::size_t> slots;
     bool cache_selected = false;
+    bool defer_cache = false;
 };
 
 using variant = std::vector<std::size_t>;
