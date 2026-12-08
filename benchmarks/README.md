@@ -1,6 +1,6 @@
 # CPU reference-policy experiment
 
-The adaptive policy at `609aaf69` was fixed before this evaluation. Earlier
+The adaptive policy at jj change `lktrtvow` was fixed before this evaluation. Earlier
 experiments used CliffordOpt's `rlf_list_1` through `rlf_list_4` with seeds
 17, 42 and 2501. The held-out sweep uses four different circuits and three
 different seeds. The comparator is the fastest of the four fixed strategies
@@ -25,7 +25,7 @@ each strategy within a trace before computing ratios between strategies.
 
 ## Initial results
 
-Release build at `d7869615`, GCC 16.2, i5-12450HX, pinned to CPU 0.
+Release build at jj change `zotlstvx`, GCC 16.2, i5-12450HX, pinned to CPU 0.
 Each row summarizes 12 traces. Both ratios are geometric means; higher
 speedup is better, and a time ratio near one means the adaptive policy
 tracked the fastest fixed strategy. These short timings are not confidence
@@ -150,3 +150,25 @@ used six concurrent workers on disjoint inclusive ranges of 24 records
 (shorter final range). The progress logs contained each index from 1 to
 2,264 exactly once. The sum of worker totals matched an independent count
 from the source CSV. These parallel checks are not performance timings.
+
+## When edits become dense
+
+Run `taskset -c 0 bash benchmarks/edit_density.sh build/clean/qics bravyi_ham.csv`
+to compare the unchanged eager policy and four fixed baselines on two
+55-qubit records. Each trace has 12 batches of eight variants, with all
+slots eligible, seeds 871 and 1217, and periodic rebuilding every four
+batches. The table reports geometric mean direct time / adaptive time
+over the two seeds. Above one favors adaptive reuse.
+
+| Gate count | 1 edit | 8 edits | 32 edits | 64 edits |
+|---:|---:|---:|---:|---:|
+| 481 | 6.78× | 2.41× | 0.82× | 0.55× |
+| 2,737 | 7.37× | 1.83× | 1.16× | 0.79× |
+
+On the 481-gate circuit with 64 edits, adaptive rebuilt before all 22
+noninitial batches across both seeds and still lost to fresh Stim. On the
+longer circuit with 64 edits, it rebuilt 10 times and replayed 12 times;
+direct Stim won there too. A rebuild refreshes the reference, but every
+candidate still needs 64 corrections. A possible next policy action is to
+compile dense candidates directly even with a warm cache. These two records
+are evidence for testing that action, not for a universal edit cutoff.
