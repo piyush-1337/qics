@@ -135,3 +135,18 @@ first batch; their differences illustrate timing noise. The sweep shared
 the machine with corpus verification, so treat the ratios as exploratory.
 The result supports offering deferral for short sessions, not changing the
 default for sustained experimentation.
+
+## Full Hamiltonian correctness run
+
+The pinned Hamiltonian CSV above passed verification across **2,264
+circuits, 1,907,528 gate slots and 3,819,562 signed tableau comparisons**.
+Each nonempty record was checked before and after retaining its middle
+slot, comparing the base and every single-slot toggle against fresh Stim
+compilation in each round. Empty records were checked once. This covers
+all single-slot variants at those two references, not all edit subsets.
+
+Reproduce with `qics bravyi_ham.csv --verify-corpus --progress`. The run
+used six concurrent workers on disjoint inclusive ranges of 24 records
+(shorter final range). The progress logs contained each index from 1 to
+2,264 exactly once. The sum of worker totals matched an independent count
+from the source CSV. These parallel checks are not performance timings.
