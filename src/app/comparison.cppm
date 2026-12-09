@@ -4,6 +4,7 @@ import :edit.cache;
 import :edit.adaptive;
 import :stim.tableau;
 import :experiment.trace;
+import :experiment.batch;
 import :experiment.timing;
 import :experiment.results;
 import std;
@@ -72,19 +73,21 @@ std::expected<void, std::string> run(strategy mode, circuit input,
       if (detail::active_profile)
         ++detail::active_profile->actions[static_cast<std::size_t>(*action)];
     }
-    auto evaluate_batch = [&]() -> std::expected<void, std::string> {
-      detail::phase_timer timer(&detail::phase_times::variants);
-      for (const auto &slots : trace[round]) {
-        if (mode == strategy::direct ||
-            (mode == strategy::adaptive && !adaptive) || bypass) {
-          toggle(input, slots);
-          auto result = compile(input);
+    const bool direct = mode == strategy::direct ||
+                        (mode == strategy::adaptive && !adaptive) || bypass;
+    auto evaluate_range =
+        [&](std::span<const variant> siblings,
+            circuit &scratch) -> std::expected<void, std::string> {
+      for (const auto &slots : siblings) {
+        if (direct) {
+          toggle(scratch, slots);
+          auto result = compile(scratch);
           if (!result)
             return std::unexpected(result.error());
           if (verify && bypass && adaptive->evaluate(slots) != result)
             return std::unexpected(
                 "bypassed variant disagrees with retained reference");
-          toggle(input, slots);
+          toggle(scratch, slots);
         } else {
           auto result = [&]() {
             if (adaptive)
@@ -98,16 +101,19 @@ std::expected<void, std::string> run(strategy mode, circuit input,
           if (!result)
             return std::unexpected(result.error());
           if (verify) {
-            toggle(input, slots);
-            if (result != compile(input))
+            toggle(scratch, slots);
+            if (result != compile(scratch))
               return std::unexpected("cached variant disagrees with stim");
-            toggle(input, slots);
+            toggle(scratch, slots);
           }
         }
       }
       return {};
     };
-    if (auto result = evaluate_batch(); !result)
+    if (auto result =
+            detail::evaluate_siblings(trace[round], options.workers, input,
+                                      direct || verify, evaluate_range);
+        !result)
       return result;
     detail::phase_timer timer(&detail::phase_times::maintenance);
     const auto &keep = trace[round].front();
@@ -185,6 +191,7 @@ compare(const circuit &input, const benchmark_options &options = {},
     };
     row.setup = ms(times.setup);
     row.evaluate = ms(times.variants - times.output);
+    row.batch_wall = ms(times.batch_wall);
     row.output = ms(times.output);
     row.maintenance = ms(times.maintenance);
     row.actions = times.actions;

@@ -128,6 +128,16 @@ over five trials so every strategy occupies each timing position once.
 `--csv` writes one row per strategy; add `--profile` for phase times and
 adaptive decision counts.
 
+`--workers N` evaluates independent siblings on up to N CPU workers with
+OpenMP. The default is one. All strategies use the same limit. Cache
+preparation and retaining the accepted variant run between batches on the
+calling thread. Direct simulation and verification give each worker its own
+editable circuit. Parallel profiles report total elapsed batch time in
+`batch_wall_ms`. The `evaluate_ms` and `output_ms` columns sum times across
+workers and can exceed elapsed time. Wall-clock medians include dispatch,
+synchronization, and worker circuit copies. The verification pass warms the
+OpenMP runtime before timing starts.
+
 Add `--profile` to replay each strategy once more with phase timers. Setup
 is initial cache construction; evaluation is variant processing excluding
 output; output is conversion to owned signed generator strings; maintenance

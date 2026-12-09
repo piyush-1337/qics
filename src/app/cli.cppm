@@ -49,6 +49,9 @@ void add_benchmark_options(CLI::Option_group &group, benchmark &request) {
   group.add_option("record", request.record, "Circuit name in the CSV");
   group.add_option("--batches", options.batches, "Number of batches")
       ->check(CLI::PositiveNumber);
+  group
+      .add_option("--workers", options.workers, "Maximum CPU workers per batch")
+      ->check(CLI::PositiveNumber);
   group.add_option("--variants", options.variants, "Variants per batch")
       ->check(CLI::PositiveNumber);
   group

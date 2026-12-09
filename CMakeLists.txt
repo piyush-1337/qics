@@ -28,14 +28,15 @@ qics_dependency(cli11 EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(cli11)
 
 add_library(qics_core STATIC src/simulation/tableau.cpp src/simulation/edit_cache.cpp)
+find_package(OpenMP REQUIRED COMPONENTS CXX)
 target_sources(qics_core PRIVATE src/input/qasm.cpp src/input/cliffordopt.cpp src/app/results.cpp)
 target_include_directories(qics_core SYSTEM PRIVATE
   ${csv_parser_SOURCE_DIR}/single_include ${qasmtools_SOURCE_DIR}/include)
-target_link_libraries(qics_core PRIVATE libstim)
+target_link_libraries(qics_core PRIVATE libstim OpenMP::OpenMP_CXX)
 target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/qics.cppm src/simulation/circuit.cppm src/simulation/tableau.cppm
   src/simulation/edit_cache.cppm src/simulation/adaptive_cache.cppm src/input/qasm.cppm src/input/cliffordopt.cppm
-  src/app/trace.cppm src/app/comparison.cppm src/app/timing.cppm src/app/results.cppm src/app/verify.cppm)
+  src/app/trace.cppm src/app/batch.cppm src/app/comparison.cppm src/app/timing.cppm src/app/results.cppm src/app/verify.cppm)
 
 add_executable(qics src/app/main.cpp)
 target_sources(qics PRIVATE FILE_SET CXX_MODULES FILES src/app/cli.cppm)
@@ -44,6 +45,10 @@ install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME parallel-siblings COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
+    --workers 3 --variants 7 --alternate-variants 1 --batches 6 --alternate-edits 2
+    --slots 0,1 --cache-selected --defer-cache --bypass-edits 2 --profile)
+  set_tests_properties(parallel-siblings PROPERTIES PASS_REGULAR_EXPRESSION "bypassed batches=3")
   add_test(NAME defer-cache-through-dense-batches COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
     --batches 10 --variants 4 --alternate-variants 1 --edits 2 --alternate-edits 1 --defer-cache --bypass-edits 2 --profile)
   set_tests_properties(defer-cache-through-dense-batches PROPERTIES PASS_REGULAR_EXPRESSION "bypassed batches=1")
