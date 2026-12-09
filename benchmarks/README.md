@@ -261,3 +261,70 @@ Ratios are geometric means of paired scalar / byte-decoding times.
 Both builds return owned strings for every X and Z generator. Output times
 come from the separate profiling replay, and end-to-end times are medians
 of five uninstrumented runs per trace.
+
+## CPU workers
+
+On the i5-12450HX, CPUs 0, 2, 4 and 6 are separate performance cores.
+The following command compares one, two and four workers at identical
+seeds and retains one two-edit variant after each batch.
+
+```sh
+OMP_DYNAMIC=false OMP_PLACES=cores OMP_PROC_BIND=close taskset -c 0,2,4,6 \
+  bash benchmarks/cpu_workers.sh build/clean/qics bravyi_ham.csv > cpu-workers.csv
+```
+
+| Variants per batch | Direct, 2 workers | Direct, 4 workers | Adaptive, 2 workers | Adaptive, 4 workers |
+|---:|---:|---:|---:|---:|
+| 1 | 1.00× | 0.99× | 1.00× | 0.99× |
+| 4 | 1.87× | 3.48× | 1.19× | 1.32× |
+| 16 | 1.95× | 3.53× | 1.39× | 1.71× |
+| 64 | 1.96× | 3.82× | 1.61× | 2.56× |
+
+Each cell is the geometric mean of six paired single-worker / multi-worker
+medians. Single-variant batches use the serial path at every worker setting.
+Setup and cache maintenance are serial. The sweep ran at `2359d1e8` after
+the package build and corpus check had finished.
+
+We also tried charging the replay heuristic for the longest worker slice
+of the batch, `ceil(variants / workers)`, including accumulated replay
+credit. We tested the three records from the deferred-bypass study with
+two and four workers, seeds 619 and 1709, 24 batches and rebuild period 4.
+Batch sizes and edit counts were 4 with one edit, 16 with two, alternating
+4 and 32 with four, and alternating 32 and 4 with eight. The candidate
+won 7 of 48 paired traces. The geometric mean original / candidate time
+was 0.973×. QICS continues to charge replay by variant count.
+
+## Hamiltonian graph families
+
+We sampled all six graph families in the pinned Hamiltonian CSV. Within each
+family, in file order, we selected the records at zero-based indices
+`floor((n - 1) * q / 4)` for q equal to 1, 2 and 3. Each of the 18 records
+ran with three new seeds, five workloads and two worker limits. This gives
+540 traces and 2,700 strategy medians. Each trace includes 16 batches and
+uses the default eager policy, all gate slots, and periodic rebuilds every
+four batches. The dense workload also uses the default bypass-off setting.
+
+```sh
+OMP_DYNAMIC=false OMP_PLACES=cores OMP_PROC_BIND=close taskset -c 0,2,4,6 \
+  bash benchmarks/hamiltonian_families.sh build/clean/qics bravyi_ham.csv > families.csv
+gawk --csv -f benchmarks/summarize_families.awk families.csv
+```
+
+Each speedup is the geometric mean of 54 paired direct / adaptive median
+times on the i5-12450HX. The last two columns count traces where adaptive
+took at most 110% of the fastest fixed strategy's time. The fixed strategy
+is selected separately for each whole trace after measuring all four.
+
+| Variants per batch | Edits | Speedup, 1 worker | Speedup, 4 workers | Within 10%, 1 worker | Within 10%, 4 workers |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1 | 2.76× | 2.77× | 50/54 | 50/54 |
+| 4 | 2 | 3.95× | 1.52× | 36/54 | 21/54 |
+| 16 | 2 | 8.21× | 3.94× | 54/54 | 53/54 |
+| Alternating 4 and 32 | 8 | 3.07× | 1.45× | 54/54 | 29/54 |
+| 8 | 64 | 0.55× | 0.34× | 0/54 | 0/54 |
+
+Adaptive beat direct Stim on every trace with one, two or eight edits.
+Direct Stim won all 108 dense traces. At four workers and four variants
+the fastest fixed strategy also beat adaptive by more than 10% on 33 of
+54 traces. These measurements cover equal samples from six families on
+one machine. A production workload could weight those families differently.
