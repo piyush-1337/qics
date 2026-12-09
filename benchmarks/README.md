@@ -390,3 +390,39 @@ bypassed all 16 batches and still paid for the initial cache and retaining
 edits. Direct Stim was fastest of these two choices on every dense-only
 trace. For the mixed workload, retaining the cache paid off against direct
 Stim on one worker and on only three of the 54 four-worker traces.
+
+## Starting with a dense batch
+
+With the same 64-edit bypass threshold, we tested eager and deferred cache
+construction on the middle sampled record from each of the six families.
+All traces started with eight 64-edit variants. Every second batch either
+repeated that workload or supplied one or eight single-edit variants.
+Each pair used the same 16 batches and worker limit. The order of the two
+policies reversed between seeds 733 and 2357.
+
+```sh
+OMP_DYNAMIC=false OMP_PLACES=cores OMP_PROC_BIND=close taskset -c 0,2,4,6 \
+  bash benchmarks/family_cache_start.sh build/clean/qics bravyi_ham.csv > cache-start.csv
+gawk --csv -f benchmarks/summarize_cache_start.awk cache-start.csv
+```
+
+Each row reports geometric means of paired median elapsed times across
+12 traces on the i5-12450HX. Values above one favor deferred setup.
+
+| Every second batch | Workers | Eager / deferred | Direct Stim / deferred |
+|---|---:|---:|---:|
+| Eight dense variants | 1 | 1.028× | 0.998× |
+| Eight dense variants | 4 | 1.100× | 0.967× |
+| Eight sparse variants | 1 | 1.026× | 1.452× |
+| Eight sparse variants | 4 | 1.045× | 0.866× |
+| One sparse variant | 1 | 1.069× | 0.924× |
+| One sparse variant | 4 | 1.117× | 0.779× |
+
+Every dense-only deferred trace finished with zero cached slots and zero
+setup time. A sparse batch of eight triggered construction on batch two.
+With sparse singletons, the fourth eligible variant arrived on batch eight.
+The profiles matched the expected number of cache preparations and warm
+bypasses in all 72 pairs. Deferral beat eager setup in 68 pairs. Its
+strongest advantage over direct Stim occurred with eight sparse variants
+and one worker. With four workers, direct Stim had the lower geometric
+mean time in all three workloads.
