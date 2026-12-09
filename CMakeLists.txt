@@ -38,6 +38,7 @@ target_sources(qics_core PUBLIC FILE_SET CXX_MODULES FILES
   src/app/trace.cppm src/app/comparison.cppm src/app/timing.cppm src/app/results.cppm src/app/verify.cppm)
 
 add_executable(qics src/app/main.cpp)
+target_sources(qics PRIVATE FILE_SET CXX_MODULES FILES src/app/cli.cppm)
 target_link_libraries(qics PRIVATE qics_core CLI11::Module)
 install(TARGETS qics RUNTIME DESTINATION bin)
 
