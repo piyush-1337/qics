@@ -20,6 +20,8 @@ int main(int argc, char** argv) {
     benchmark->add_option("--slots", options.slots, "Editable gate slots (zero-based, comma-separated)")->delimiter(',');
     benchmark->add_flag("--cache-selected", options.cache_selected, "Cache corrections only for the declared slots");
     benchmark->add_flag("--defer-cache", options.defer_cache, "Start adaptive evaluation directly in Stim for short batches");
+    benchmark->add_option("--bypass-edits", options.bypass_edits, "Use direct Stim for warm adaptive batches at or above this edit count")->check(CLI::PositiveNumber);
+    benchmark->add_option("--alternate-edits", options.alternate_edits, "Edit count on every second batch")->check(CLI::PositiveNumber);
     benchmark->excludes(check);
     benchmark->add_option("record", record, "Circuit name in the CSV");
     benchmark->add_option("--batches", options.batches, "Number of batches")->check(CLI::PositiveNumber);

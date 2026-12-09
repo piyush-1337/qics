@@ -172,3 +172,25 @@ direct Stim won there too. A rebuild refreshes the reference, but every
 candidate still needs 64 corrections. A possible next policy action is to
 compile dense candidates directly even with a warm cache. These two records
 are evidence for testing that action, not for a universal edit cutoff.
+
+## Bypassing a warm cache
+
+Run `taskset -c 0 bash benchmarks/warm_bypass.sh build/clean/qics bravyi_ham.csv`.
+The 64-edit threshold was chosen from the density experiment above and
+tested on three different records with two new seeds. Each pair replays the
+same 12 batches of eight variants, with and without `--bypass-edits 64`.
+Eager cache construction and retaining accepted edits are charged in both
+runs. Execution order reverses on the second seed.
+
+| Edits per variant | Bypassed batches (of 72) | Adaptive without / with bypass | Direct / adaptive with bypass |
+|---|---:|---:|---:|
+| 1 | 0 | 0.99× | 5.94× |
+| 64 | 72 | 2.05× | 0.95× |
+| Alternating 1 and 64 | 36 | 1.50× | 1.32× |
+
+Ratios are geometric means over six traces per row; higher favors bypass.
+Bypass beat ordinary adaptive reuse on every dense and mixed trace.
+For uniformly dense edits direct Stim still won on geometric mean because
+it never built or tracked a cache. The mixed workload is the stronger reason
+to keep a warm cache: dense batches use Stim and the next sparse batch can
+reuse the retained circuit. The threshold remains opt-in.

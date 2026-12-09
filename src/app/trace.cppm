@@ -14,6 +14,7 @@ struct benchmark_options {
     std::vector<std::size_t> slots;
     bool cache_selected = false;
     bool defer_cache = false;
+    std::optional<unsigned> bypass_edits, alternate_edits;
 };
 
 using variant = std::vector<std::size_t>;
@@ -43,18 +44,22 @@ std::expected<std::vector<batch>, std::string> make_trace(std::size_t gates, con
             return std::unexpected("editable slots must be distinct and in range");
         count = pool.size();
     }
-    if (options.edits > count) return std::unexpected("more distinct edits than editable slots");
+    if (options.bypass_edits == 0 || options.alternate_edits == 0)
+        return std::unexpected("edit thresholds must be positive");
+    if (std::max(options.edits, options.alternate_edits.value_or(options.edits)) > count)
+        return std::unexpected("more distinct edits than editable slots");
     std::vector<batch> trace(options.batches);
     for (std::size_t round = 0; round < trace.size(); ++round) {
         auto& siblings = trace[round];
         auto variants = round % 2 ? options.alternate_variants.value_or(options.variants) : options.variants;
+        auto edits = round % 2 ? options.alternate_edits.value_or(options.edits) : options.edits;
         siblings.reserve(variants);
         for (unsigned index = 0; index < variants; ++index) {
-            for (std::size_t edit = 0; edit < options.edits; ++edit) {
+            for (std::size_t edit = 0; edit < edits; ++edit) {
                 std::uniform_int_distribution<std::size_t> choose(edit, count - 1);
                 std::swap(pool[edit], pool[choose(random)]);
             }
-            siblings.emplace_back(pool.begin(), pool.begin() + options.edits);
+            siblings.emplace_back(pool.begin(), pool.begin() + edits);
         }
     }
     return trace;

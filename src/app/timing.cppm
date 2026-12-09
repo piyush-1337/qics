@@ -6,6 +6,7 @@ using clock = std::chrono::steady_clock;
 
 struct phase_times {
     std::array<std::size_t, 4> actions{};
+    std::size_t bypassed{};
     clock::duration setup{};
     clock::duration variants{};
     clock::duration output{};

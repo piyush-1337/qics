@@ -107,6 +107,12 @@ adaptive startup: use direct Stim until prior direct variants plus the
 announced batch reach four, then compile the current retained circuit.
 The other strategies are unchanged. Eager startup remains the default:
 deferral helps isolated requests but can lose on repeated small batches.
+Independently, `--bypass-edits N` sends a warm adaptive batch directly
+to Stim when each variant toggles at least N slots. The cache still records
+the accepted edit; preparation resumes at the next non-bypassed batch.
+Use `--alternate-edits M` to change density every second batch. The default
+does not bypass. Benchmarks include initial cache construction even when
+every subsequent evaluation bypasses it (unless cold deferral is requested).
 Use `--slots 0,7,15` to restrict the trace to those slots. Compare with and
 without `--cache-selected` using the same seed: the flag changes cache
 construction and maintenance, not which variants are evaluated.

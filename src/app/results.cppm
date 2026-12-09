@@ -8,6 +8,7 @@ struct result_row {
     std::array<double, 5> elapsed{};
     double setup{}, evaluate{}, output{}, maintenance{};
     std::array<std::size_t, 4> actions{};
+    std::size_t bypassed{};
 };
 
 void print_results(const std::array<result_row, 5>& rows, std::size_t qubits, std::size_t gates,
