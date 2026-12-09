@@ -5,6 +5,9 @@ See [the project specification](docs/proj_spec.md). The `qics` module
 compiles H, S, CX and CZ circuits to signed generator images using Stim.
 It also accepts X, Z, SWAP and identity slots used in the CliffordOpt data.
 
+The [CPU study](docs/cpu_study.md) reports when reuse beats direct Stim,
+how that changes with worker count, and how to reproduce the comparisons.
+
 ## Gate edits
 
 Each gate occurrence has a stable, zero-based slot. Use
