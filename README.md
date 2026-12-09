@@ -113,6 +113,10 @@ the accepted edit; preparation resumes at the next non-bypassed batch.
 Use `--alternate-edits M` to change density every second batch. The default
 does not bypass. Benchmarks include initial cache construction even when
 every subsequent evaluation bypasses it (unless cold deferral is requested).
+With both policies enabled, dense batches run directly while the cache is
+cold. Only variants below the bypass threshold count toward the four needed
+to start the cache. The first cache uses the latest retained circuit.
+The profile counts a bypass only when a cache already exists.
 Use `--auto-bypass` instead of `--bypass-edits N` to try the experimental
 circuit-size estimate. It chooses one threshold per circuit and reports
 it in the output; it does not use future batches or timing probes.

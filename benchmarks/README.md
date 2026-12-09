@@ -221,3 +221,21 @@ Ratios are geometric means; above one favors the estimate. Across the
 24 traces it beat bypass-off by 7.5% in speedup terms but barely differed
 from fixed-64 (1.01×). At 32 edits it sometimes switched too soon. The
 results do not support replacing the default or claiming a general cutoff.
+
+## Deferring setup across dense batches
+
+Build the previous implementation at `5923190a` and the revised implementation
+in Release mode. Run `taskset -c 0 bash benchmarks/deferred_bypass.sh previous-qics current-qics bravyi_ham.csv`.
+Both binaries use the same 64-edit threshold and enable deferred setup. Each row
+summarizes three CliffordOpt records with two seeds on the i5-12450HX.
+
+| Batches | Variants per batch | Edits per variant | Previous / revised adaptive median (geometric mean) |
+|---:|---|---|---:|
+| 1 | 8 | 64 | 1.37× |
+| 10 | alternating 4 and 1 | 64 | 1.13× |
+| 10 | alternating 4 and 1 | alternating 64 and 1 | 1.29× |
+| 10 | alternating 4 and 1 | 1 | 1.00× |
+
+The revised policy built no cache on the dense-only traces. On the mixed
+traces it built the cache on batch eight when the fourth sparse candidate
+arrived. It then used the warm cache again on batch ten.

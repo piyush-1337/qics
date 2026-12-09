@@ -44,6 +44,9 @@ install(TARGETS qics RUNTIME DESTINATION bin)
 
 include(CTest)
 if(BUILD_TESTING)
+  add_test(NAME defer-cache-through-dense-batches COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
+    --batches 10 --variants 4 --alternate-variants 1 --edits 2 --alternate-edits 1 --defer-cache --bypass-edits 2 --profile)
+  set_tests_properties(defer-cache-through-dense-batches PROPERTIES PASS_REGULAR_EXPRESSION "bypassed batches=1")
   add_test(NAME resume-cache-after-dense-batch COMMAND qics ${CMAKE_CURRENT_SOURCE_DIR}/tests/circuits.csv example
     --batches 5 --variants 3 --edits 1 --alternate-edits 2 --bypass-edits 2 --profile)
   set_tests_properties(resume-cache-after-dense-batch PROPERTIES PASS_REGULAR_EXPRESSION "bypassed batches=2")
