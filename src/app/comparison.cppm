@@ -21,7 +21,8 @@ void toggle(circuit &input, const variant &slots) {
 std::expected<void, std::string> run(strategy mode, circuit input,
                                      const std::vector<batch> &trace,
                                      const benchmark_options &options,
-                                     bool verify, edit_selection selected) {
+                                     bool verify, edit_selection selected,
+                                     cache_storage *storage = nullptr) {
   std::unique_ptr<edit_cache> cache;
   std::optional<adaptive_cache> adaptive;
   auto rebuild = [&]() -> std::expected<void, std::string> {
@@ -138,6 +139,10 @@ std::expected<void, std::string> run(strategy mode, circuit input,
       }
     }
   }
+  if (storage && adaptive)
+    *storage = adaptive->reference_storage();
+  else if (storage && cache)
+    *storage = cache->storage_usage();
   return {};
 }
 } // namespace
@@ -182,8 +187,8 @@ compare(const circuit &input, const benchmark_options &options = {},
       continue;
     detail::phase_times times;
     detail::profile_scope profile(times);
-    if (auto result =
-            run(modes[index], input, *trace, options, false, selected);
+    if (auto result = run(modes[index], input, *trace, options, false, selected,
+                          &row.reference);
         !result)
       return result;
     auto ms = [](auto duration) {

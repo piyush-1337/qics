@@ -41,7 +41,13 @@ void print_results(const std::array<result_row, 5> &rows, std::size_t qubits,
                          "bypassed_batches",
                          "auto_bypass",
                          "workers",
-                         "batch_wall_ms"};
+                         "batch_wall_ms",
+                         "cache_slots",
+                         "cache_axes",
+                         "cache_tableau_bytes",
+                         "cache_axis_bytes",
+                         "cache_structure_bytes",
+                         "cache_bytes"};
     for (const auto &row : rows) {
       std::vector<std::string> fields{
           std::string(record),
@@ -76,6 +82,11 @@ void print_results(const std::array<result_row, 5> &rows, std::size_t qubits,
       fields.push_back(std::to_string(options.workers));
       fields.push_back(options.profile ? std::format("{:.6f}", row.batch_wall)
                                        : "");
+      const auto &cache = row.reference;
+      for (auto count :
+           {cache.slots, cache.axes, cache.tableau_bytes, cache.axis_bytes,
+            cache.structure_bytes, cache.bytes()})
+        fields.push_back(options.profile ? std::to_string(count) : "");
       writer << fields;
     }
     return;
@@ -101,6 +112,9 @@ void print_results(const std::array<result_row, 5> &rows, std::size_t qubits,
                  row.elapsed[2], rows[0].elapsed[2] / row.elapsed[2]);
     if (!options.profile)
       continue;
+    std::println("  retained cache: {} bytes ({} slots, {} axes)",
+                 row.reference.bytes(), row.reference.slots,
+                 row.reference.axes);
     if (options.workers > 1)
       std::println("  batch wall time={:.3f} ms (evaluation and output below "
                    "sum worker times)",

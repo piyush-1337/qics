@@ -138,6 +138,14 @@ workers and can exceed elapsed time. Wall-clock medians include dispatch,
 synchronization, and worker circuit copies. The verification pass warms the
 OpenMP runtime before timing starts.
 
+The profiling replay also reports the size of the retained reference cache
+after the final batch. `cache_tableau_bytes` and `cache_axis_bytes` count
+the padded Stim bit buffers. `cache_structure_bytes` covers the cache
+objects and reserved container storage, including the selected-slot index.
+`cache_bytes` sums these three values. The scope excludes allocator bookkeeping,
+adaptive policy state, temporary tableaus and output strings. A direct run or
+a deferred run that finishes without building a cache reports zero.
+
 Add `--profile` to replay each strategy once more with phase timers. Setup
 is initial cache construction; evaluation is variant processing excluding
 output; output is conversion to owned signed generator strings; maintenance
