@@ -239,3 +239,25 @@ summarizes three CliffordOpt records with two seeds on the i5-12450HX.
 The revised policy built no cache on the dense-only traces. On the mixed
 traces it built the cache on batch eight when the fourth sparse candidate
 arrived. It then used the warm cache again on batch ten.
+
+## Signed generator output
+
+Stim stores X and Z bits separately. The output conversion reads a byte
+from each plane and decodes eight Pauli characters using two four-character
+lookups. A scalar loop handles the final partial byte.
+
+These measurements compare the scalar build at `edf6a796` with byte decoding
+on the same CPU. Pin each executable to CPU 0 and use the same CSV with
+`--batches 16 --variants 16 --profile --csv`. Seeds were 283, 1201, 5107,
+and 7013, with executable order reversed for the second and fourth seeds.
+Ratios are geometric means of paired scalar / byte-decoding times.
+
+| Record | Adaptive output phase | Adaptive end to end |
+|---|---:|---:|
+| cycle_graph_15_n_15_nsteps_19 | 1.52× | 1.22× |
+| cycle_graph_35_n_35_nsteps_27 | 2.50× | 1.56× |
+| square_grid_graph_8_n_64_nsteps_19 | 4.06× | 1.77× |
+
+Both builds return owned strings for every X and Z generator. Output times
+come from the separate profiling replay, and end-to-end times are medians
+of five uninstrumented runs per trace.
