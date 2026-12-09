@@ -357,3 +357,36 @@ larger full cache saved 99,824 bytes. The eight-slot caches were already
 small, and their end-to-end times varied by about 1%.
 The contiguous layout passed the full 2,264-record corpus check, including
 3,819,562 signed comparisons before and after retaining the middle slot.
+
+## Dense bypass across all six graph families
+
+At `161d9c7a` we repeated the 18-record family sample with seeds 733,
+2357 and 3571. Each pair replayed the same 16 batches of eight variants
+with eager cache setup. One run enabled `--bypass-edits 64`. The other used
+the default policy. Execution order was balanced across records at each
+worker count. All candidates went through the signed Stim verification pass
+before timing.
+
+```sh
+OMP_DYNAMIC=false OMP_PLACES=cores OMP_PROC_BIND=close taskset -c 0,2,4,6 \
+  bash benchmarks/family_bypass.sh build/clean/qics bravyi_ham.csv > family-bypass.csv
+gawk --csv -f benchmarks/summarize_bypass.awk family-bypass.csv
+```
+
+Each row summarizes 54 matched pairs on the i5-12450HX. Ratios are
+geometric means of per-trace medians. Values above one favor bypass.
+
+| Edits per variant | Workers | Bypass off / on | Direct Stim / bypass on | Faster than bypass off | Faster than direct Stim |
+|---|---:|---:|---:|---:|---:|
+| Alternating 1 and 64 | 1 | 1.33× | 1.46× | 52/54 | 54/54 |
+| Alternating 1 and 64 | 4 | 1.23× | 0.87× | 50/54 | 3/54 |
+| 64 throughout | 1 | 1.69× | 0.97× | 54/54 | 0/54 |
+| 64 throughout | 4 | 2.24× | 0.82× | 54/54 | 0/54 |
+
+Every mixed trace with bypass enabled recorded eight bypasses and eight
+cache preparation decisions. Each began with a sparse batch and resumed
+cached evaluation seven times after a dense batch. Every dense-only trace
+bypassed all 16 batches and still paid for the initial cache and retaining
+edits. Direct Stim was fastest of these two choices on every dense-only
+trace. For the mixed workload, retaining the cache paid off against direct
+Stim on one worker and on only three of the 54 four-worker traces.
