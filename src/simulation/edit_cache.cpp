@@ -12,15 +12,14 @@ signed_tableau images(const qics_detail::tableau &);
 namespace {
 using qics_detail::pauli;
 using qics_detail::tableau;
-using correction = std::vector<pauli>;
 
-void invert(correction &turns) {
+void invert(std::span<pauli> turns) {
   std::ranges::reverse(turns);
   for (auto &axis : turns)
     axis.sign = !axis.sign;
 }
 
-void rotate(stim::PauliStringRef<64> row, const correction &turns) {
+void rotate(stim::PauliStringRef<64> row, std::span<const pauli> turns) {
   for (const auto &axis : turns) {
     if (row.commutes(axis))
       continue;
@@ -29,7 +28,7 @@ void rotate(stim::PauliStringRef<64> row, const correction &turns) {
   }
 }
 
-void apply_to(tableau &result, const correction &turns) {
+void apply_to(tableau &result, std::span<const pauli> turns) {
   for (std::size_t index = 0; index < result.num_qubits; ++index) {
     rotate(result.xs[index], turns);
     rotate(result.zs[index], turns);
@@ -64,17 +63,20 @@ void prepend(const operation &op, tableau &suffix) {
   }
 }
 
-correction make_toggle(const operation &op, const tableau &suffix) {
+void append_toggle(std::vector<pauli> &axes, const operation &op,
+                   const tableau &suffix) {
   const auto first = op.first;
-  correction turns;
+  const auto begin = axes.size();
   switch (op.kind) {
   case gate::id:
     break;
   case gate::x:
-    turns = {suffix.xs[first], suffix.xs[first]};
+    axes.emplace_back(suffix.xs[first]);
+    axes.emplace_back(suffix.xs[first]);
     break;
   case gate::z:
-    turns = {suffix.zs[first], suffix.zs[first]};
+    axes.emplace_back(suffix.zs[first]);
+    axes.emplace_back(suffix.zs[first]);
     break;
   case gate::swap: {
     const auto second = *op.second;
@@ -85,37 +87,44 @@ correction make_toggle(const operation &op, const tableau &suffix) {
     pauli both_y = both_x;
     both_y.ref() *= both_z;
     both_y.sign = !both_y.sign;
-    turns = {std::move(both_x), std::move(both_y), std::move(both_z)};
+    axes.push_back(std::move(both_x));
+    axes.push_back(std::move(both_y));
+    axes.push_back(std::move(both_z));
     break;
   }
   case gate::s:
-    turns = {suffix.zs[first]};
+    axes.emplace_back(suffix.zs[first]);
     break;
   case gate::h:
-    turns = {suffix.zs[first], suffix.xs[first], suffix.zs[first]};
+    axes.emplace_back(suffix.zs[first]);
+    axes.emplace_back(suffix.xs[first]);
+    axes.emplace_back(suffix.zs[first]);
     break;
   case gate::cx:
   case gate::cz: {
     const auto second = *op.second;
-    turns = {suffix.zs[first],
-             op.kind == gate::cx ? suffix.xs[second] : suffix.zs[second]};
-    pauli joint = turns.front();
-    joint.ref() *= turns.back();
+    axes.emplace_back(suffix.zs[first]);
+    axes.emplace_back(op.kind == gate::cx ? suffix.xs[second]
+                                          : suffix.zs[second]);
+    pauli joint = axes[begin];
+    joint.ref() *= axes.back();
     joint.sign = !joint.sign;
-    turns.push_back(std::move(joint));
+    axes.push_back(std::move(joint));
     break;
   }
   }
   if (op.enabled)
-    invert(turns);
-  return turns;
+    invert(std::span(axes).subspan(begin));
 }
 } // namespace
 
 struct edit_cache::storage {
   tableau current;
   std::optional<std::vector<std::size_t>> selected;
-  std::vector<correction> toggles;
+  std::vector<pauli> axes;
+  // The suffix sweep appends corrections from the last editable slot to the
+  // first.
+  std::vector<std::size_t> offsets;
 
   storage(const circuit &input, edit_selection sites)
       : current(detail::compile_native(input)) {
@@ -124,28 +133,46 @@ struct edit_cache::storage {
       std::ranges::sort(*selected);
       selected->erase(std::ranges::unique(*selected).begin(), selected->end());
     }
-    toggles.resize(selected ? selected->size() : input.gates.size());
-    if (toggles.empty())
+    const auto count = selected ? selected->size() : input.gates.size();
+    offsets.reserve(count + 1);
+    offsets.push_back(0);
+    if (!count)
       return;
+    std::size_t axis_count = 0;
+    for (std::size_t index = 0; index < count; ++index) {
+      const auto &op = input.gates[selected ? (*selected)[index] : index];
+      axis_count += gate_types[static_cast<std::size_t>(op.kind)].turns;
+    }
+    axes.reserve(axis_count);
     auto suffix = tableau::identity(input.qubits);
-    auto remaining = toggles.size();
+    auto remaining = count;
     for (auto end = input.gates.size(); remaining; --end) {
       auto slot = end - 1;
       const auto &op = input.gates[slot];
-      if (!selected || (*selected)[remaining - 1] == slot)
-        toggles[--remaining] = make_toggle(op, suffix);
+      if (!selected || (*selected)[remaining - 1] == slot) {
+        append_toggle(axes, op, suffix);
+        offsets.push_back(axes.size());
+        --remaining;
+      }
       if (remaining && op.enabled)
         prepend(op, suffix);
     }
   }
 
   std::optional<std::size_t> index(std::size_t slot) const {
-    if (!selected)
-      return slot < toggles.size() ? std::optional{slot} : std::nullopt;
+    if (!selected) {
+      auto slots = offsets.size() - 1;
+      return slot < slots ? std::optional{slots - 1 - slot} : std::nullopt;
+    }
     auto found = std::ranges::lower_bound(*selected, slot);
     if (found == selected->end() || *found != slot)
       return {};
-    return static_cast<std::size_t>(found - selected->begin());
+    return static_cast<std::size_t>(selected->end() - found - 1);
+  }
+
+  std::span<pauli> correction(std::size_t index) {
+    return std::span(axes).subspan(offsets[index],
+                                   offsets[index + 1] - offsets[index]);
   }
 };
 
@@ -176,19 +203,17 @@ cache_storage edit_cache::storage_usage() const noexcept {
     return half.xt.data.num_u8_padded() + half.zt.data.num_u8_padded() +
            half.signs.num_u8_padded();
   };
-  usage.slots = data->toggles.size();
+  usage.slots = data->offsets.size() - 1;
+  usage.axes = data->axes.size();
   usage.tableau_bytes =
       half_bytes(data->current.xs) + half_bytes(data->current.zs);
   usage.structure_bytes = sizeof(*this) + sizeof(storage) +
-                          data->toggles.capacity() * sizeof(correction);
+                          data->offsets.capacity() * sizeof(std::size_t) +
+                          data->axes.capacity() * sizeof(pauli);
   if (data->selected)
     usage.structure_bytes += data->selected->capacity() * sizeof(std::size_t);
-  for (const auto &turns : data->toggles) {
-    usage.axes += turns.size();
-    usage.structure_bytes += turns.capacity() * sizeof(pauli);
-    for (const auto &axis : turns)
-      usage.axis_bytes += axis.xs.num_u8_padded() + axis.zs.num_u8_padded();
-  }
+  for (const auto &axis : data->axes)
+    usage.axis_bytes += axis.xs.num_u8_padded() + axis.zs.num_u8_padded();
   return usage;
 }
 
@@ -206,12 +231,11 @@ edit_cache::evaluate(std::span<const std::size_t> toggles) const {
     auto index = data->index(slot);
     if (!index)
       return std::unexpected("gate slot is not editable");
-    const auto &turns = data->toggles[*index];
     auto end = begin + 1;
     while (end < slots.size() && slots[end] == slot)
       ++end;
     if ((end - begin) % 2)
-      apply_to(result, turns);
+      apply_to(result, data->correction(*index));
     begin = end;
   }
   return detail::images(result);
@@ -221,12 +245,10 @@ std::expected<void, std::string> edit_cache::retain(std::size_t slot) {
   auto position = data->index(slot);
   if (!position)
     return std::unexpected("gate slot is not editable");
-  auto &accepted = data->toggles[*position];
+  auto accepted = data->correction(*position);
   apply_to(data->current, accepted);
-  for (std::size_t index = 0; index < *position; ++index) {
-    for (auto &axis : data->toggles[index])
-      rotate(axis, accepted);
-  }
+  for (auto &axis : std::span(data->axes).subspan(data->offsets[*position + 1]))
+    rotate(axis, accepted);
   invert(accepted);
   return {};
 }

@@ -328,3 +328,32 @@ Direct Stim won all 108 dense traces. At four workers and four variants
 the fastest fixed strategy also beat adaptive by more than 10% on 33 of
 54 traces. These measurements cover equal samples from six families on
 one machine. A production workload could weight those families differently.
+
+## Storage of retained corrections
+
+The cache now appends all Pauli axes into one vector during the suffix
+sweep. Two consecutive offsets bound each editable slot's correction.
+Accepting a slot visits the contiguous range belonging to earlier slots.
+
+We compared the previous per-slot vectors at `2359d1e8` with the contiguous
+layout on the two 55-qubit records and the eight-slot selections listed in
+the selected-slot experiment above. Both modes evaluated the same eight
+editable locations. In the full-cache runs every circuit slot had a stored
+correction. Each run used 16 batches of eight two-edit variants on CPU 0.
+Seeds were 101, 337, 2027 and 7933, with executable order reversed on the
+second and fourth seeds.
+
+| Gates | Cached slots | Axes | Previous bytes | Contiguous bytes | Adaptive setup speedup | Adaptive end-to-end speedup |
+|---:|---:|---:|---:|---:|---:|---:|
+| 481 | 481 | 1,328 | 106,528 | 91,184 | 1.16× | 1.02× |
+| 481 | 8 | 22 | 4,072 | 3,880 | 1.00× | 0.99× |
+| 2,737 | 2,737 | 6,623 | 547,936 | 448,112 | 1.22× | 1.06× |
+| 2,737 | 8 | 19 | 3,928 | 3,688 | 0.99× | 1.00× |
+
+Bytes cover the retained reference as reported by `--profile`. Setup
+speedups use the separate profiling replays. End-to-end speedups use the
+five-trial medians. Both ratios are geometric means across seeds. The
+larger full cache saved 99,824 bytes. The eight-slot caches were already
+small, and their end-to-end times varied by about 1%.
+The contiguous layout passed the full 2,264-record corpus check, including
+3,819,562 signed comparisons before and after retaining the middle slot.
