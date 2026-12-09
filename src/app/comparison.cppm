@@ -41,6 +41,7 @@ std::expected<void, std::string> run(strategy mode, circuit input, const std::ve
     }
     std::set<std::size_t> pending;
     std::size_t direct_variants = 0;
+    const auto threshold = options.bypass_threshold(input.gates.size(), input.qubits);
     for (std::size_t round = 0; round < trace.size(); ++round) {
         if (mode == strategy::adaptive && !adaptive) {
             if (trace[round].size() >= 4 - direct_variants) {
@@ -50,7 +51,7 @@ std::expected<void, std::string> run(strategy mode, circuit input, const std::ve
                 direct_variants += trace[round].size();
             }
         }
-        const bool bypass = adaptive && options.bypass_edits && trace[round].front().size() >= *options.bypass_edits;
+        const bool bypass = adaptive && threshold && trace[round].front().size() >= *threshold;
         if (bypass && detail::active_profile) ++detail::active_profile->bypassed;
         if (adaptive && !bypass) {
             detail::phase_timer timer(&detail::phase_times::maintenance);

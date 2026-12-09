@@ -194,3 +194,30 @@ For uniformly dense edits direct Stim still won on geometric mean because
 it never built or tracked a cache. The mixed workload is the stronger reason
 to keep a warm cache: dense batches use Stim and the next sparse batch can
 reuse the retained circuit. The threshold remains opt-in.
+
+## Estimating the bypass threshold
+
+`--auto-bypass` uses `ceil(22 + 0.42 × gates / qubits)`. Linear
+interpolation of the original density sweep's average adaptive-minus-direct
+times puts the crossings near 26 and 43 edits for its two 55-qubit circuits.
+The rounded coefficients approximate those points. The inverse dependence
+on width is a hypothesis (corrections touch two generator rows per qubit),
+not a width effect established by that calibration.
+
+Reproduce with `taskset -c 0 bash benchmarks/auto_bypass.sh build/clean/qics bravyi_ham.csv`.
+Three previously unused records (15, 54 and 64 qubits) and two new seeds
+give six matched traces per row. Batches alternate one edit and the listed
+count. Each trace was run with bypass off, with the fixed 64-edit cutoff,
+and with the estimated cutoff (26, 31 and 33 respectively).
+
+| Alternate edits | Off / estimated time | Fixed / estimated time |
+|---:|---:|---:|
+| 16 | 1.00 | 1.00 |
+| 32 | 0.97 | 0.96 |
+| 48 | 1.07 | 1.08 |
+| 64 | 1.30 | 1.00 |
+
+Ratios are geometric means; above one favors the estimate. Across the
+24 traces it beat bypass-off by 7.5% in speedup terms but barely differed
+from fixed-64 (1.01×). At 32 edits it sometimes switched too soon. The
+results do not support replacing the default or claiming a general cutoff.

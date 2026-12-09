@@ -15,6 +15,12 @@ struct benchmark_options {
     bool cache_selected = false;
     bool defer_cache = false;
     std::optional<unsigned> bypass_edits, alternate_edits;
+    bool auto_bypass = false;
+
+    std::optional<std::size_t> bypass_threshold(std::size_t gates, std::size_t qubits) const {
+        if (!auto_bypass || !qubits) return bypass_edits;
+        return static_cast<std::size_t>(std::ceil(22.0 + 0.42 * gates / qubits));
+    }
 };
 
 using variant = std::vector<std::size_t>;
@@ -46,6 +52,8 @@ std::expected<std::vector<batch>, std::string> make_trace(std::size_t gates, con
     }
     if (options.bypass_edits == 0 || options.alternate_edits == 0)
         return std::unexpected("edit thresholds must be positive");
+    if (options.auto_bypass && options.bypass_edits)
+        return std::unexpected("choose either --auto-bypass or --bypass-edits");
     if (std::max(options.edits, options.alternate_edits.value_or(options.edits)) > count)
         return std::unexpected("more distinct edits than editable slots");
     std::vector<batch> trace(options.batches);
