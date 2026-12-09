@@ -13,6 +13,10 @@ struct cache_storage {
   }
 };
 
+struct correction_axis_counts {
+  std::size_t at_slot, before_slot;
+};
+
 class edit_cache {
   struct storage;
   std::unique_ptr<storage> data;
@@ -23,6 +27,8 @@ public:
   create(const circuit &reference, edit_selection selected = std::nullopt);
   edit_selection selected_slots() const;
   cache_storage storage_usage() const noexcept;
+  std::optional<correction_axis_counts>
+  count_axes(std::size_t slot) const noexcept;
   bool can_edit(std::size_t slot) const;
   ~edit_cache();
   std::expected<signed_tableau, std::string>

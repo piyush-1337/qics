@@ -12,17 +12,9 @@ class adaptive_cache {
   std::unique_ptr<edit_cache> reference;
   std::map<std::size_t, double> pending;
   double replayed_variants = 0;
-  std::vector<std::size_t> prefix_axes;
 
   adaptive_cache(const circuit &input, std::unique_ptr<edit_cache> compiled)
-      : current(input), reference(std::move(compiled)), prefix_axes{0} {
-    for (std::size_t slot = 0; slot < input.gates.size(); ++slot) {
-      auto turns =
-          gate_types[static_cast<std::size_t>(input.gates[slot].kind)].turns;
-      prefix_axes.push_back(prefix_axes.back() +
-                            (reference->can_edit(slot) ? turns : 0));
-    }
-  }
+      : current(input), reference(std::move(compiled)) {}
 
 public:
   cache_storage reference_storage() const noexcept {
@@ -72,10 +64,13 @@ public:
     double replay = 0;
     double maintain = 0;
     for (const auto &[slot, first_replay] : pending) {
-      const double turns = prefix_axes[slot + 1] - prefix_axes[slot];
+      const auto counts = reference->count_axes(slot);
+      if (!counts)
+        return std::unexpected("gate slot is not editable");
+      const double turns = counts->at_slot;
       const double apply = turns * 2 * current.qubits;
       replay += apply * (2.0 * variants + replayed_variants - first_replay);
-      maintain += apply + turns * prefix_axes[slot];
+      maintain += apply + turns * counts->before_slot;
     }
     const double rebuild =
         128.0 * current.gates.size() + 2.0 * current.qubits * current.qubits;

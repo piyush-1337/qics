@@ -12,6 +12,11 @@ int main() {
   if (!cache || !adaptive)
     return 1;
   const auto usage = (*cache)->storage_usage();
+  const auto first = (*cache)->count_axes(1);
+  const auto last = (*cache)->count_axes(5);
+  if (!first || first->at_slot != 1 || first->before_slot != 0 || !last ||
+      last->at_slot != 3 || last->before_slot != 4 || (*cache)->count_axes(2))
+    return 1;
   if (usage.slots != 3 || usage.axes != 7 || !usage.axis_bytes ||
       !usage.tableau_bytes || !usage.structure_bytes ||
       usage.bytes() != adaptive->reference_storage().bytes())

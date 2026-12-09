@@ -221,6 +221,16 @@ bool edit_cache::can_edit(std::size_t slot) const {
   return data->index(slot).has_value();
 }
 
+std::optional<correction_axis_counts>
+edit_cache::count_axes(std::size_t slot) const noexcept {
+  auto position = data->index(slot);
+  if (!position)
+    return {};
+  const auto end = data->offsets[*position + 1];
+  return correction_axis_counts{end - data->offsets[*position],
+                                data->axes.size() - end};
+}
+
 std::expected<signed_tableau, std::string>
 edit_cache::evaluate(std::span<const std::size_t> toggles) const {
   std::vector<std::size_t> slots(toggles.begin(), toggles.end());
