@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<rect width="1200" height="675" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172d42">
+<text x="48" y="66" font-size="34">Bypassing dense batches helps, but is not always fastest</text>
+<text x="48" y="112" font-size="24">Speedup with bypass enabled · the two bars use different baselines</text>
+<rect x="48" y="146" width="21" height="21" fill="#007979"/>
+<text x="82" y="165" font-size="22">vs. adaptive without bypass</text>
+<rect x="550" y="146" width="21" height="21" fill="#485997"/>
+<text x="584" y="165" font-size="22">vs. direct Stim</text>
+<text x="48" y="246.625" font-size="20">Mixed · 1 worker</text>
+<rect x="265" y="218.625" width="428.26000000000005" height="21" fill="#007979"/>
+<text x="703.26" y="236.625" font-size="19">1.33×</text>
+<rect x="265" y="244.625" width="470.12" height="21" fill="#485997"/>
+<text x="745.12" y="262.625" font-size="19">1.46×</text>
+<text x="48" y="327.875" font-size="20">Mixed · 4 workers</text>
+<rect x="265" y="299.875" width="396.06" height="21" fill="#007979"/>
+<text x="671.06" y="317.875" font-size="19">1.23×</text>
+<rect x="265" y="325.875" width="280.14" height="21" fill="#485997"/>
+<text x="555.14" y="343.875" font-size="19">0.87×</text>
+<text x="48" y="409.125" font-size="20">Dense · 1 worker</text>
+<rect x="265" y="381.125" width="544.18" height="21" fill="#007979"/>
+<text x="819.18" y="399.125" font-size="19">1.69×</text>
+<rect x="265" y="407.125" width="312.34" height="21" fill="#485997"/>
+<text x="587.3399999999999" y="425.125" font-size="19">0.97×</text>
+<text x="48" y="490.375" font-size="20">Dense · 4 workers</text>
+<rect x="265" y="462.375" width="721.2800000000001" height="21" fill="#007979"/>
+<text x="996.2800000000001" y="480.375" font-size="19">2.24×</text>
+<rect x="265" y="488.375" width="264.03999999999996" height="21" fill="#485997"/>
+<text x="539.04" y="506.375" font-size="19">0.82×</text>
+<path d="M587 191v352" stroke="#243749" stroke-dasharray="4 4" fill="none"/>
+<text x="48" y="577" font-size="22">1× = equal elapsed time. Higher is better.</text>
+<text x="48" y="635" font-size="19">Mixed: alternating 1 and 64 edits. Dense: always 64. Each bar summarizes 54 paired traces.</text>
+</g></svg>

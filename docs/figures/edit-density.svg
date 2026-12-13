@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<rect width="1200" height="675" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172d42">
+<text x="48" y="66" font-size="34">Dense edits can make rebuilding faster</text>
+<text x="48" y="112" font-size="24">Eight siblings per batch · adaptive speedup over direct Stim</text>
+<rect x="48" y="146" width="21" height="21" fill="#007979"/>
+<text x="82" y="165" font-size="22">481 gates</text>
+<rect x="550" y="146" width="21" height="21" fill="#485997"/>
+<text x="584" y="165" font-size="22">2,737 gates</text>
+<text x="48" y="246.625" font-size="20">1 edit</text>
+<rect x="265" y="218.625" width="682.2375000000001" height="21" fill="#007979"/>
+<text x="957.2375000000001" y="236.625" font-size="19">6.78×</text>
+<rect x="265" y="244.625" width="741.60625" height="21" fill="#485997"/>
+<text x="1016.60625" y="262.625" font-size="19">7.37×</text>
+<text x="48" y="327.875" font-size="20">8 edits</text>
+<rect x="265" y="299.875" width="242.50625000000002" height="21" fill="#007979"/>
+<text x="517.50625" y="317.875" font-size="19">2.41×</text>
+<rect x="265" y="325.875" width="184.14375" height="21" fill="#485997"/>
+<text x="459.14375" y="343.875" font-size="19">1.83×</text>
+<text x="48" y="409.125" font-size="20">32 edits</text>
+<rect x="265" y="381.125" width="82.51249999999999" height="21" fill="#007979"/>
+<text x="357.5125" y="399.125" font-size="19">0.82×</text>
+<rect x="265" y="407.125" width="116.725" height="21" fill="#485997"/>
+<text x="391.725" y="425.125" font-size="19">1.16×</text>
+<text x="48" y="490.375" font-size="20">64 edits</text>
+<rect x="265" y="462.375" width="55.34375000000001" height="21" fill="#007979"/>
+<text x="330.34375" y="480.375" font-size="19">0.55×</text>
+<rect x="265" y="488.375" width="79.49375" height="21" fill="#485997"/>
+<text x="354.49375" y="506.375" font-size="19">0.79×</text>
+<path d="M365.625 191v352" stroke="#243749" stroke-dasharray="4 4" fill="none"/>
+<text x="48" y="577" font-size="22">1× = equal elapsed time. Higher is better.</text>
+<text x="48" y="635" font-size="19">Two 55-qubit circuits · one worker · 12 batches per trace · geometric mean over two seeds</text>
+</g></svg>

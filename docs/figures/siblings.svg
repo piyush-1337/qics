@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<rect width="1200" height="675" fill="white"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#172d42">
+<text x="48" y="66" font-size="34">More siblings make sparse edits pay off</text>
+<text x="48" y="112" font-size="24">Two edits per candidate · adaptive speedup over direct Stim</text>
+<rect x="48" y="146" width="21" height="21" fill="#007979"/>
+<text x="82" y="165" font-size="22">1 worker</text>
+<rect x="550" y="146" width="21" height="21" fill="#485997"/>
+<text x="584" y="165" font-size="22">4 workers</text>
+<text x="48" y="287.25" font-size="20">4 siblings</text>
+<rect x="265" y="259.25" width="353.30555555555554" height="21" fill="#007979"/>
+<text x="628.3055555555555" y="277.25" font-size="19">3.95×</text>
+<rect x="265" y="285.25" width="135.95555555555555" height="21" fill="#485997"/>
+<text x="410.9555555555555" y="303.25" font-size="19">1.52×</text>
+<text x="48" y="449.75" font-size="20">16 siblings</text>
+<rect x="265" y="421.75" width="734.338888888889" height="21" fill="#007979"/>
+<text x="1009.338888888889" y="439.75" font-size="19">8.21×</text>
+<rect x="265" y="447.75" width="352.4111111111111" height="21" fill="#485997"/>
+<text x="627.411111111111" y="465.75" font-size="19">3.94×</text>
+<path d="M354.44444444444446 191v352" stroke="#243749" stroke-dasharray="4 4" fill="none"/>
+<text x="48" y="577" font-size="22">1× = equal elapsed time. Higher is better.</text>
+<text x="48" y="635" font-size="19">18 CliffordOpt circuits × 3 seeds · geometric mean of paired median-time ratios</text>
+</g></svg>

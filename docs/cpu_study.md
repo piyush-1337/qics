@@ -28,6 +28,13 @@ The 64-edit cutoff is an opt-in setting tested on these circuits. The crossover 
 
 ## Correctness and reproduction
 
+Slide figures (SVG, with PNG copies in the same directory) use the rounded
+values in the recorded benchmark tables, not new runs:
+
+- [Sibling count](figures/siblings.svg) — [Hamiltonian graph families](../benchmarks/README.md#hamiltonian-graph-families).
+- [Edit density](figures/edit-density.svg) — [two 55-qubit circuits](../benchmarks/README.md#when-edits-become-dense).
+- [Dense bypass](figures/dense-bypass.svg) — [six-family bypass comparison](../benchmarks/README.md#dense-bypass-across-all-six-graph-families).
+
 The corpus check passed 3,819,562 signed tableau comparisons across 2,264 circuits and 1,907,528 gate slots. For each nonempty circuit it compared the base and every single-slot toggle against fresh Stim compilation, then retained the middle slot and repeated the checks. Multi-edit coverage comes from the generated traces and tests. [Corpus verification method](../benchmarks/README.md#full-hamiltonian-correctness-run)
 
 From the repository root, build the flake and use the pinned CliffordOpt `bravyi_ham.csv`. Run these Bash commands with GNU awk supporting `--csv`. The CPU list selects four physical performance cores on the study machine. Adjust it to the topology of the machine being tested. Timing values can vary with the build and host. [Pinned CliffordOpt dataset](https://github.com/m-webster/CliffordOpt/tree/4663db0d38eb1a8bb40d8e91308a75c5a5a9d40c/examples/QCFiles)
