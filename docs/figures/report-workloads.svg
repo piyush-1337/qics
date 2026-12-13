@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="530" height="185" viewBox="0 0 530 185"><g font-family="serif" font-size="12">
+<rect x="215" y="2" width="12" height="9" fill="#292929"/>
+<text x="232" y="11" text-anchor="start">1 worker</text>
+<rect x="325" y="2" width="12" height="9" fill="#999"/>
+<text x="342" y="11" text-anchor="start">4 workers</text>
+<text x="184" y="34" text-anchor="end">1 sibling, 1 edit</text>
+<rect x="192" y="20" width="98.13333333333333" height="8" fill="#292929"/>
+<rect x="192" y="29" width="98.48888888888888" height="8" fill="#999"/>
+<text x="184" y="59" text-anchor="end">4 siblings, 2 edits</text>
+<rect x="192" y="45" width="140.44444444444446" height="8" fill="#292929"/>
+<rect x="192" y="54" width="54.044444444444444" height="8" fill="#999"/>
+<text x="184" y="84" text-anchor="end">16 siblings, 2 edits</text>
+<rect x="192" y="70" width="291.91111111111115" height="8" fill="#292929"/>
+<rect x="192" y="79" width="140.08888888888887" height="8" fill="#999"/>
+<text x="184" y="109" text-anchor="end">4 or 32 siblings, 8 edits</text>
+<rect x="192" y="95" width="109.15555555555555" height="8" fill="#292929"/>
+<rect x="192" y="104" width="51.55555555555555" height="8" fill="#999"/>
+<text x="184" y="134" text-anchor="end">8 siblings, 64 edits</text>
+<rect x="192" y="120" width="19.555555555555557" height="8" fill="#292929"/>
+<rect x="192" y="129" width="12.088888888888889" height="8" fill="#999"/>
+<path d="M192 155h320" stroke="black"/><path d="M227.55555555555554 18V155" stroke="#555" stroke-dasharray="2 2"/>
+<text x="192" y="168" text-anchor="middle">0×</text>
+<text x="227.55555555555554" y="168" text-anchor="middle">1×</text>
+<text x="298.6666666666667" y="168" text-anchor="middle">3×</text>
+<text x="369.77777777777777" y="168" text-anchor="middle">5×</text>
+<text x="440.8888888888889" y="168" text-anchor="middle">7×</text>
+<text x="512" y="168" text-anchor="middle">9×</text>
+<text x="352" y="184" text-anchor="middle">Direct Stim time / adaptive time</text>
+</g></svg>
